@@ -2,9 +2,11 @@
 // 계산은 여기 한 곳에서만 해요. 앞으로 다른 화면(요약, 그래프 등)에서도 이 결과를 그대로 쓰면 돼요.
 //
 // 저장 구조 (Redis, 비공개)
-//   solar:plants            [{"id":"ab12cd","name":"OO발전소","capKw":100,"recWeight":1.2,"color":"#E0A030"}, ...]  순서 = 화면 순서
+//   solar:plants            [{"id":"ab12cd","name":"OO발전소","capKw":100,"recWeight":1.2,"color":"#E0A030",
+//                             "defaultCosts":{"costMgmt":100000,...}}, ...]  순서 = 화면 순서, defaultCosts = 새 달에 미리 채울 기본 비용
 //   solar:p:<id>:years      그 발전소에 기록이 있는 연도 (SET)
-//   solar:p:<id>:y:<연도>    해시: 월(1~12) → {"kwh":10000,"smpPrice":100,"recPrice":70000,"paid":"3월 15일","smpAmt":1100000,"recCnt":12}
+//   solar:p:<id>:y:<연도>    해시: 월(1~12) → {"kwh":10000,"smpPrice":100,"recPrice":70000,"paid":"3월 15일","smpAmt":1100000,"recCnt":12,
+//                            "costMgmt":100000,"costMon":10000,"costBook":50000,"costEtc":0}   ← 비용 4가지(관리비, 모니터링, 기장료, 기타)
 //                           smpAmt, recCnt 는 고지서 값이 계산과 다를 때만 직접 넣는 값
 //   (예전 한 발전소 구조 solar:cfg / solar:years / solar:y:<연도> 는 처음 한 번 새 구조로 복사하고, 원본은 백업으로 남겨요)
 import { redis } from "./_redis.js";
@@ -32,6 +34,9 @@ export function daysIn(year, month) { return new Date(year, month, 0).getDate();
 //   REC개수 = 발전량 × REC가중치 ÷ 1000 (반올림)  (직접 넣은 값이 있으면 그 값)
 //   REC금액 = REC개수 × REC단가,  월 합계 = SMP금액 + REC금액
 //   평균발전시간 = 발전량 ÷ (설비용량 × 그달 날수)
+// 매달 나가는 비용 4가지 (기록 필드 이름)
+export const COST_KEYS = ["costMgmt", "costMon", "costBook", "costEtc"]; // 관리비, 모니터링 비용, 장부 기장료, 기타
+
 export function calcMonth(e, year, month, plant) {
   const kwh = Number(e.kwh) || 0;
   const smpAuto = Math.floor(kwh * (Number(e.smpPrice) || 0) * VAT);
@@ -41,19 +46,22 @@ export function calcMonth(e, year, month, plant) {
   const recAmt = recCnt * (Number(e.recPrice) || 0);
   const cap = Number(plant.capKw) || 0;
   const hours = cap ? Math.round((kwh / (cap * daysIn(year, month))) * 100) / 100 : null;
-  return { kwh, smpAmt, smpAuto, recCnt, recAuto, recAmt, total: smpAmt + recAmt, hours };
+  const total = smpAmt + recAmt;
+  const cost = COST_KEYS.reduce((s, k) => s + (Number(e[k]) || 0), 0); // 월 비용 합계
+  return { kwh, smpAmt, smpAuto, recCnt, recAuto, recAmt, total, cost, net: total - cost, hours };
 }
 
 // 1년치 계산 + 합계
 export function calcYear(months, year, plant) {
-  const out = {}, t = { kwh: 0, smpAmt: 0, recCnt: 0, recAmt: 0, total: 0, months: 0, hoursAvg: null };
+  const out = {}, t = { kwh: 0, smpAmt: 0, recCnt: 0, recAmt: 0, total: 0, cost: 0, net: 0, months: 0, hoursAvg: null };
   let hs = 0, hn = 0;
   for (let m = 1; m <= 12; m++) {
     const e = months[m];
     if (!e) continue;
     const c = calcMonth(e, year, m, plant);
     out[m] = { ...e, calc: c };
-    t.kwh += c.kwh; t.smpAmt += c.smpAmt; t.recCnt += c.recCnt; t.recAmt += c.recAmt; t.total += c.total; t.months++;
+    t.kwh += c.kwh; t.smpAmt += c.smpAmt; t.recCnt += c.recCnt; t.recAmt += c.recAmt; t.total += c.total;
+    t.cost += c.cost; t.net += c.net; t.months++;
     if (c.hours != null) { hs += c.hours; hn++; }
   }
   if (hn) t.hoursAvg = Math.round((hs / hn) * 100) / 100;

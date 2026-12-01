@@ -9,15 +9,15 @@
 //   save        { plantId, year, month, entry }           한 달 저장
 //   bulk        { plantId, year, entries:[{month,...}] }  여러 달 저장
 //   del         { plantId, year, month }                  한 달 지우기
-//   plantAdd    { plant:{name,capKw,recWeight} }          발전소 추가
-//   plantUpdate { plantId, plant:{name,capKw,recWeight} } 발전소 정보 고치기
+//   plantAdd    { plant:{name,capKw,recWeight,defaultCosts} } 발전소 추가
+//   plantUpdate { plantId, plant:{...} }                  발전소 정보 고치기
 //   plantDel    { plantId }                               발전소와 그 기록 지우기
 //   plantMove   { plantId, dir:-1|1 }                     순서 바꾸기
 import { isAdmin, adminConfigured, json } from "./_auth.js";
 import { redis, redisReady } from "./_redis.js";
 import { tooManyFails, noteFail, LOCKED_MSG } from "./_guard.js";
 import {
-  COLORS, yKey, ysKey, validYear, validMonth, validId, newId,
+  COLORS, COST_KEYS, yKey, ysKey, validYear, validMonth, validId, newId,
   calcYear, getPlants, savePlants, getMonths, getYears,
 } from "./_solar.js";
 
@@ -39,23 +39,28 @@ function cleanEntry(e) {
     smpAmt: num(e.smpAmt, 100_000_000_000, 0),
     recCnt: num(e.recCnt, 10_000_000, 0),
   };
+  for (const k of COST_KEYS) out[k] = num(e[k], 10_000_000_000, 0); // 비용 4가지(선택)
   if (out.kwh === null) throw new Bad("발전량을 넣어 주세요.");
   for (const k of Object.keys(out)) if (out[k] === null || out[k] === "") delete out[k];
   return out;
 }
 function cleanPlant(p, fallbackName) {
   const w = num(p && p.recWeight, 10, 2);
+  const dc = (p && p.defaultCosts) || {}, defaultCosts = {};
+  for (const k of COST_KEYS) { const v = num(dc[k], 10_000_000_000, 0); if (v) defaultCosts[k] = v; }
   return {
     name: text(p && p.name, 40) || fallbackName,
     capKw: num(p && p.capKw, 1_000_000, 2) || 0,
     recWeight: w || 1.2,
+    defaultCosts,
   };
 }
 
 // 한 해 전체 + 연도별 합계
 async function load(year) {
   const plants = await getPlants();
-  const byPlant = {}, combined = { months: {}, totals: { kwh: 0, smpAmt: 0, recAmt: 0, total: 0 } };
+  const SUMK = ["kwh", "smpAmt", "recAmt", "total", "cost", "net"];
+  const byPlant = {}, combined = { months: {}, totals: { kwh: 0, smpAmt: 0, recAmt: 0, total: 0, cost: 0, net: 0 } };
   const history = { years: [], byPlant: {}, combined: {} };
   const allYears = new Set([year]);
   for (const p of plants) {
@@ -70,16 +75,16 @@ async function load(year) {
     if (!byPlant[p.id]) byPlant[p.id] = calcYear({}, year, p);
     // 전체(모든 발전소) 월별 합치기
     for (const [m, v] of Object.entries(byPlant[p.id].months)) {
-      const c = (combined.months[m] ||= { kwh: 0, smpAmt: 0, recAmt: 0, total: 0, byPlant: {} });
-      c.kwh += v.calc.kwh; c.smpAmt += v.calc.smpAmt; c.recAmt += v.calc.recAmt; c.total += v.calc.total;
+      const c = (combined.months[m] ||= { kwh: 0, smpAmt: 0, recAmt: 0, total: 0, cost: 0, net: 0, byPlant: {} });
+      for (const k of SUMK) c[k] += v.calc[k];
       c.byPlant[p.id] = v.calc.total;
     }
   }
-  for (const c of Object.values(combined.months)) for (const k of ["kwh", "smpAmt", "recAmt", "total"]) combined.totals[k] += c[k];
+  for (const c of Object.values(combined.months)) for (const k of SUMK) combined.totals[k] += c[k];
   history.years = [...allYears].sort((a, b) => a - b);
   for (const y of history.years) {
-    const t = { kwh: 0, total: 0, months: 0 };
-    for (const p of plants) { const h = history.byPlant[p.id][y]; if (h) { t.kwh += h.kwh; t.total += h.total; t.months = Math.max(t.months, h.months); } }
+    const t = { kwh: 0, total: 0, cost: 0, net: 0, months: 0 };
+    for (const p of plants) { const h = history.byPlant[p.id][y]; if (h) { t.kwh += h.kwh; t.total += h.total; t.cost += h.cost; t.net += h.net; t.months = Math.max(t.months, h.months); } }
     history.combined[y] = t;
   }
   return { plants, year, years: history.years, byPlant, combined, history };
