@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>태양광 | 태영, 태완</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="menu.css">
+<style>
+:root{
+  --bg:#F7F2EC; --paper:#FFFBF6; --ink:#2B211C; --muted:#7A6A60; --line:#E4D9CE; --accent:#8A5A3C; --chip:#EFE5DA; --pill:#4A3328; --onpill:#FFF8F1; --err:#B8372B;
+  --smp:#E0A030; --rec:#3FA285;
+  color-scheme:light; box-sizing:border-box; padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#1A1512;--paper:#221C18;--ink:#F1E9E1;--muted:#B3A398;--line:#3A302A;--accent:#E0B48F;--chip:#2C241F;--pill:#E8D5C4;--onpill:#2B211C;--err:#F08C74;--smp:#F2C063;--rec:#5DCAA5;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#1A1512;--paper:#221C18;--ink:#F1E9E1;--muted:#B3A398;--line:#3A302A;--accent:#E0B48F;--chip:#2C241F;--pill:#E8D5C4;--onpill:#2B211C;--err:#F08C74;--smp:#F2C063;--rec:#5DCAA5;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Noto Sans KR",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 20px 96px}
+.eyebrow{font-size:13px;letter-spacing:.24em;color:var(--muted);margin:0 0 8px}
+h1{font:700 clamp(28px,4.4vw,40px)/1.25 "Gowun Batang",serif;letter-spacing:-.02em;margin:0}
+h2{font:700 20px/1.4 "Gowun Batang",serif;margin:0 0 12px}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-size:15px;font-weight:500;white-space:nowrap;touch-action:manipulation}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--pill);border-color:var(--pill);color:var(--onpill)}
+.btn.sm{height:34px;padding:0 14px;font-size:13px}
+.btn.danger{color:var(--err)}
+.btn:disabled{opacity:.5;cursor:default}
+.field{width:100%;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.err{color:var(--err);font-size:14px;min-height:1.4em;margin:6px 0 0}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:18px}
+
+/* 잠금 */
+.lock{max-width:380px;margin:40px auto 0;text-align:center}
+.lock svg{width:44px;height:44px;color:var(--smp)}
+.lock form{margin-top:16px;display:grid;gap:10px}
+
+/* 머리 */
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.yr{display:flex;align-items:center;gap:4px}
+.yr button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-size:18px;line-height:1}
+.yr select{height:38px;border-radius:999px;border:1px solid var(--line);background:var(--paper);padding:0 14px;font-size:15px;font-weight:500}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.kpi div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi small{display:block;font-size:13px;color:var(--muted)}
+.kpi b{display:block;font-size:clamp(17px,2.3vw,22px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi i{font-style:normal;font-size:13px;font-weight:400;color:var(--muted);margin-left:2px}
+
+/* 그래프 */
+.chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:end;height:220px;border-bottom:1px solid var(--line);margin-top:8px}
+.bar{height:100%;display:flex;flex-direction:column-reverse;cursor:pointer;border:0;background:none;padding:0;position:relative}
+.bar i{display:block;width:100%}
+.bar .r{background:var(--rec);border-radius:0}
+.bar .s{background:var(--smp);border-radius:4px 4px 0 0}
+.bar.empty::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;border:1px dashed var(--line);border-bottom:0;border-radius:4px 4px 0 0}
+.bar:hover .s,.bar:hover .r{filter:brightness(1.08)}
+.bar .tip{position:absolute;left:50%;transform:translateX(-50%);font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mlabels{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;text-align:center;font-size:12px;color:var(--muted);margin-top:6px}
+.mlabels span::after{content:"월"}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c);vertical-align:-1px}
+
+/* 표 */
+.tblw{overflow-x:auto;margin:0 -4px;padding:0 4px}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12.5px;font-weight:500;color:var(--muted);background:var(--paper);position:sticky;top:0}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--paper)}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--chip)}
+tbody tr.none td{color:var(--muted)}
+tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+td.sum{font-weight:700}
+td .ov{color:var(--accent);font-size:11px;margin-left:3px}
+
+/* 입력 */
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
+.form label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.form .auto{font-size:12px;color:var(--muted);margin-top:3px;min-height:1.3em}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--accent);font-size:14px}
+textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font:14px/1.6 ui-monospace,Consolas,monospace}
+.hint{font-size:13px;color:var(--muted);margin:8px 0}
+@media (max-width:720px){
+  .wrap{padding:24px 14px 80px}
+  .kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi b{font-size:18px}
+  .chart{gap:4px;height:180px}
+  .mlabels{gap:4px}
+  .mlabels span::after{content:""}
+  .bar .tip{display:none}
+  .form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card{padding:16px}
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="sh-in">
+    <a class="sh-logo" href="index.html">태영, 태완<small>TAEYOUNG · TAEWAN</small></a>
+    <button class="sh-burger" type="button" aria-expanded="false" aria-controls="sh-nav" aria-label="메뉴 열기"><span></span><span></span><span></span></button>
+    <nav id="sh-nav" class="sh-nav" aria-label="메뉴">
+      <a href="index.html">소개</a>
+      <a href="schedule.html">일정표</a>
+      <a href="budget.html">가계부</a>
+      <a href="solar.html" aria-current="page">태양광</a>
+      <a href="media.html">미디어 라이브러리</a>
+      <a href="guestbook.html">방명록</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 잠금 화면 -->
+  <section class="lock" id="lock">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+    <p class="eyebrow" style="margin-top:12px">SOLAR</p>
+    <h1>태양광</h1>
+    <p class="muted">관리자만 볼 수 있는 공간이에요.</p>
+    <form id="lockf">
+      <label class="sr" for="pw">관리자 비밀번호</label>
+      <input class="field" id="pw" type="password" autocomplete="current-password" placeholder="관리자 비밀번호">
+      <button class="btn pri" type="submit">들어가기</button>
+      <p class="err" id="lockErr" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- 본문 (로그인 후) -->
+  <div id="app" hidden>
+    <div class="top">
+      <div>
+        <p class="eyebrow">SOLAR</p>
+        <h1 id="ttl">태양광</h1>
+        <p class="muted" id="sub" style="margin:4px 0 0"></p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="yr">
+          <button type="button" id="yPrev" aria-label="이전 해">‹</button>
+          <label class="sr" for="ySel">연도</label>
+          <select id="ySel"></select>
+          <button type="button" id="yNext" aria-label="다음 해">›</button>
+        </div>
+        <button class="btn sm" type="button" id="logout">잠그기</button>
+      </div>
+    </div>
+
+    <div class="kpi" id="kpi"></div>
+
+    <div class="card">
+      <h2>월별 수익</h2>
+      <div class="chart" id="chart" aria-label="월별 수익 막대그래프"></div>
+      <div class="mlabels" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div>
+      <div class="legend"><span style="--c:var(--smp)">SMP 금액</span><span style="--c:var(--rec)">REC 금액</span></div>
+    </div>
+
+    <div class="card">
+      <h2>월별 발전 현황</h2>
+      <p class="hint">줄을 누르면 아래 입력 칸에서 고칠 수 있어요. <span class="ov">✎</span> 표시는 고지서 값으로 직접 넣은 숫자예요.</p>
+      <div class="tblw">
+        <table>
+          <thead><tr><th scope="col">월</th><th scope="col">발전량(kWh)</th><th scope="col">SMP 단가</th><th scope="col">SMP 금액</th><th scope="col">평균 발전시간</th><th scope="col">REC 개수</th><th scope="col">REC 단가</th><th scope="col">REC 금액</th><th scope="col">월 합계</th><th scope="col">입금일</th></tr></thead>
+          <tbody id="rows"></tbody>
+          <tfoot id="foot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" id="editCard">
+      <h2 id="editTtl">한 달 넣기</h2>
+      <form id="ef" class="form" novalidate>
+        <div><label for="fMonth">월</label><select class="field" id="fMonth"></select></div>
+        <div><label for="fKwh">발전량 (kWh)</label><input class="field" id="fKwh" inputmode="decimal" autocomplete="off" placeholder="예: 10,000…"></div>
+        <div><label for="fSmp">SMP 단가 (원)</label><input class="field" id="fSmp" inputmode="decimal" autocomplete="off" placeholder="예: 100.00…"></div>
+        <div><label for="fRec">REC 단가 (원)</label><input class="field" id="fRec" inputmode="numeric" autocomplete="off" placeholder="예: 70,000…"></div>
+        <div><label for="fPaid">입금일</label><input class="field" id="fPaid" autocomplete="off" placeholder="예: 3월 15일…"></div>
+        <div><label for="fSmpAmt">SMP 금액 (직접 입력, 선택)</label><input class="field" id="fSmpAmt" inputmode="numeric" autocomplete="off"><div class="auto" id="aSmp"></div></div>
+        <div><label for="fRecCnt">REC 개수 (직접 입력, 선택)</label><input class="field" id="fRecCnt" inputmode="numeric" autocomplete="off"><div class="auto" id="aRec"></div></div>
+        <div><label>월 합계 (자동)</label><div class="field" id="aTot" style="display:flex;align-items:center;background:var(--chip);border-color:transparent"></div></div>
+      </form>
+      <p class="err" id="eErr" role="alert"></p>
+      <div class="acts">
+        <button class="btn pri" type="button" id="eSave">저장</button>
+        <button class="btn" type="button" id="eNew">새로 쓰기</button>
+        <button class="btn danger" type="button" id="eDel" hidden>이 달 지우기</button>
+      </div>
+
+      <details id="bulk">
+        <summary>여러 달 한꺼번에 넣기 (엑셀에서 복사해 붙여넣기)</summary>
+        <p class="hint">한 줄에 한 달씩: <b>월, 발전량, SMP단가, REC단가, 입금일, SMP금액, REC개수</b> 순서예요. 칸 사이는 탭(엑셀 복사)이나 띄어쓰기로 나눠요. 입금일, SMP금액, REC개수는 비워도 돼요. 입금일은 "3/18"처럼 띄어쓰기 없이 적어 주세요.</p>
+        <label class="sr" for="bulkTxt">여러 달 붙여넣기</label>
+        <textarea id="bulkTxt" spellcheck="false" placeholder="1	10000	100.00	70000	3/15
+2	12000	105.50	71000	4/15"></textarea>
+        <p class="err" id="bErr" role="alert"></p>
+        <div class="acts"><button class="btn pri" type="button" id="bSave">붙여넣은 내용 저장</button></div>
+      </details>
+
+      <details>
+        <summary>발전소 설정 (이름, 설비용량)</summary>
+        <div class="form" style="margin-top:10px">
+          <div><label for="cName">발전소 이름</label><input class="field" id="cName" autocomplete="off" maxlength="40"></div>
+          <div><label for="cCap">설비용량 (kW)</label><input class="field" id="cCap" inputmode="decimal" autocomplete="off" placeholder="예: 100…"></div>
+        </div>
+        <p class="hint">설비용량은 평균 발전시간(발전량 ÷ 용량 ÷ 그달 날수)을 계산할 때 써요.</p>
+        <p class="err" id="cErr" role="alert"></p>
+        <div class="acts"><button class="btn" type="button" id="cSave">설정 저장</button></div>
+      </details>
+    </div>
+  </div>
+</main>
+
+<script src="menu.js"></script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var KEY="ml_admin"; // 미디어 라이브러리와 같은 관리자 로그인(이 탭에서만 기억)
+  function getPw(){try{return sessionStorage.getItem(KEY)}catch(e){return null}}
+  function setPw(v){try{v?sessionStorage.setItem(KEY,v):sessionStorage.removeItem(KEY)}catch(e){}}
+  var pw=getPw(), year=new Date().getFullYear(), data=null, editing=null;
+  var won=function(n){return Math.round(n).toLocaleString("ko-KR")};
+  var fmt=function(n,d){return Number(n).toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d})};
+  var parseNum=function(v){var s=String(v||"").replace(/[,\s원]/g,"");return s===""?null:Number(s)};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+  // 한 달 계산 (사진의 표와 같은 방식)
+  function calc(e,m){
+    var days=new Date(year,m,0).getDate(), cap=(data&&data.cfg.capKw)||0;
+    var smpAuto=Math.floor(e.kwh*(e.smpPrice||0)*1.1), recAuto=Math.round(e.kwh*1.2/1000);
+    var smpAmt=e.smpAmt!=null?e.smpAmt:smpAuto, recCnt=e.recCnt!=null?e.recCnt:recAuto, recAmt=recCnt*(e.recPrice||0);
+    return {smpAmt:smpAmt,smpAuto:smpAuto,recCnt:recCnt,recAuto:recAuto,recAmt:recAmt,total:smpAmt+recAmt,hours:cap?e.kwh/(cap*days):null};
+  }
+
+  function api(body){
+    body.pw=pw; body.year=body.year||year;
+    return fetch("/api/solar",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),cache:"no-store"})
+      .then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok){var e=new Error(d.error||"문제가 생겼어요.");e.status=r.status;throw e}return d})});
+  }
+
+  // ---------- 잠금 ----------
+  function showLock(msg){$("app").hidden=true;$("lock").hidden=false;$("lockErr").textContent=msg||"";$("pw").value="";setTimeout(function(){$("pw").focus()},0)}
+  $("lockf").addEventListener("submit",function(e){
+    e.preventDefault();var v=$("pw").value;
+    if(!v){$("lockErr").textContent="비밀번호를 넣어 주세요.";return}
+    pw=v;load(year,true);
+  });
+  $("logout").onclick=function(){pw=null;setPw(null);data=null;showLock("잠갔어요.")};
+
+  function load(y,fromLogin){
+    year=y;
+    api({action:"load",year:y}).then(function(d){
+      if(fromLogin)setPw(pw);
+      data=d;$("lock").hidden=true;$("app").hidden=false;render();resetForm();
+    }).catch(function(e){
+      if(e.status===401||e.status===429){pw=null;setPw(null);showLock(e.message)}
+      else if(!$("app").hidden){$("eErr").textContent=e.message}else showLock(e.message);
+    });
+  }
+
+  // ---------- 화면 ----------
+  function render(){
+    var cfg=data.cfg, ms=data.months, list=[], i;
+    $("ttl").textContent=cfg.name+" 태양광";
+    $("sub").textContent=(cfg.capKw?"설비용량 "+fmt(cfg.capKw,cfg.capKw%1?2:0)+"kW · ":"")+year+"년";
+    document.title=cfg.name+" 태양광 | 태영, 태완";
+    // 연도 고르기
+    var ys=data.years.slice(); [year,new Date().getFullYear()].forEach(function(v){if(ys.indexOf(v)<0)ys.push(v)}); ys.sort();
+    $("ySel").innerHTML=ys.map(function(v){return '<option value="'+v+'"'+(v===year?" selected":"")+'>'+v+'년</option>'}).join("");
+    for(i=1;i<=12;i++){if(ms[i])list.push({m:i,e:ms[i],c:calc(ms[i],i)})}
+    // 요약
+    var tot=0,kwh=0,hrs=0,nh=0;
+    list.forEach(function(x){tot+=x.c.total;kwh+=x.e.kwh;if(x.c.hours!=null){hrs+=x.c.hours;nh++}});
+    var n=list.length;
+    $("kpi").innerHTML=
+      '<div><small>'+year+'년 수익'+(n?" ("+n+"개월)":"")+'</small><b>'+won(tot)+'<i>원</i></b></div>'+
+      '<div><small>누적 발전량</small><b>'+won(kwh)+'<i>kWh</i></b></div>'+
+      '<div><small>월평균 수익</small><b>'+(n?won(tot/n):"-")+'<i>'+(n?"원":"")+'</i></b></div>'+
+      '<div><small>평균 발전시간</small><b>'+(nh?fmt(hrs/nh,2):"-")+'<i>'+(nh?"시간":"")+'</i></b></div>';
+    // 그래프
+    var max=Math.max.apply(null,list.map(function(x){return x.c.total}).concat([1]));
+    var h="";
+    for(i=1;i<=12;i++){
+      var x=ms[i]?calc(ms[i],i):null;
+      if(x){
+        h+='<button type="button" class="bar" data-m="'+i+'" aria-label="'+i+'월 합계 '+won(x.total)+'원, 눌러서 고치기">'+
+          '<i class="r" style="height:'+(x.recAmt/max*88)+'%"></i><i class="s" style="height:'+(x.smpAmt/max*88)+'%"></i>'+
+          '<span class="tip" style="bottom:'+(x.total/max*88+2)+'%">'+fmt(x.total/10000,0)+'만</span></button>';
+      }else h+='<button type="button" class="bar empty" data-m="'+i+'" aria-label="'+i+'월 아직 없음, 눌러서 넣기"></button>';
+    }
+    $("chart").innerHTML=h;
+    // 표
+    var rows="";
+    for(i=1;i<=12;i++){
+      var e=ms[i];
+      if(!e){rows+='<tr class="none" data-m="'+i+'"><td>'+i+'월</td><td colspan="9" style="text-align:left">아직 없음</td></tr>';continue}
+      var c=calc(e,i);
+      rows+='<tr data-m="'+i+'"><td>'+i+'월</td><td>'+won(e.kwh)+'</td><td>'+(e.smpPrice!=null?fmt(e.smpPrice,2):"-")+'</td>'+
+        '<td>'+won(c.smpAmt)+(e.smpAmt!=null?'<span class="ov" title="직접 넣은 값">✎</span>':'')+'</td>'+
+        '<td>'+(c.hours!=null?fmt(c.hours,2):"-")+'</td>'+
+        '<td>'+won(c.recCnt)+(e.recCnt!=null?'<span class="ov" title="직접 넣은 값">✎</span>':'')+'</td>'+
+        '<td>'+(e.recPrice!=null?won(e.recPrice):"-")+'</td><td>'+won(c.recAmt)+'</td><td class="sum">'+won(c.total)+'</td><td>'+esc(e.paid||"")+'</td></tr>';
+    }
+    $("rows").innerHTML=rows;
+    var sSmp=0,sRec=0,sCnt=0;list.forEach(function(x){sSmp+=x.c.smpAmt;sRec+=x.c.recAmt;sCnt+=x.c.recCnt});
+    $("foot").innerHTML=n?'<tr><td>합계</td><td>'+won(kwh)+'</td><td></td><td>'+won(sSmp)+'</td><td>'+(nh?"평균 "+fmt(hrs/nh,2):"")+'</td><td>'+won(sCnt)+'</td><td></td><td>'+won(sRec)+'</td><td>'+won(tot)+'</td><td></td></tr>':"";
+  }
+
+  // ---------- 입력 ----------
+  (function(){var o="";for(var i=1;i<=12;i++)o+='<option value="'+i+'">'+i+'월</option>';$("fMonth").innerHTML=o})();
+  var F=["fKwh","fSmp","fRec","fPaid","fSmpAmt","fRecCnt"];
+  function readForm(){return{kwh:parseNum($("fKwh").value),smpPrice:parseNum($("fSmp").value),recPrice:parseNum($("fRec").value),paid:$("fPaid").value.trim(),smpAmt:parseNum($("fSmpAmt").value),recCnt:parseNum($("fRecCnt").value)}}
+  function preview(){
+    var e=readForm(), m=+$("fMonth").value;
+    if(e.kwh==null||isNaN(e.kwh)){$("aSmp").textContent="";$("aRec").textContent="";$("aTot").textContent="-";return}
+    var c=calc(e,m);
+    $("aSmp").textContent="자동 계산: "+won(c.smpAuto)+"원";
+    $("aRec").textContent="자동 계산: "+c.recAuto+"개";
+    $("aTot").textContent=won(c.total)+"원";
+  }
+  F.concat(["fMonth"]).forEach(function(id){$(id).addEventListener("input",preview);$(id).addEventListener("change",preview)});
+  function resetForm(m){
+    editing=null;F.forEach(function(id){$(id).value=""});
+    if(!m){for(m=1;m<=12;m++)if(!data.months[m])break;if(m>12)m=12}
+    $("fMonth").value=m;$("editTtl").textContent="한 달 넣기";$("eDel").hidden=true;$("eErr").textContent="";preview();
+  }
+  function edit(m){
+    var e=data.months[m]; if(!e){resetForm(m);$("fKwh").focus();scrollToEdit();return}
+    editing=m;$("fMonth").value=m;
+    $("fKwh").value=e.kwh;$("fSmp").value=e.smpPrice!=null?e.smpPrice:"";$("fRec").value=e.recPrice!=null?e.recPrice:"";
+    $("fPaid").value=e.paid||"";$("fSmpAmt").value=e.smpAmt!=null?e.smpAmt:"";$("fRecCnt").value=e.recCnt!=null?e.recCnt:"";
+    $("editTtl").textContent=m+"월 고치기";$("eDel").hidden=false;$("eErr").textContent="";preview();scrollToEdit();
+  }
+  function scrollToEdit(){$("editCard").scrollIntoView({behavior:"smooth",block:"start"})}
+  $("rows").addEventListener("click",function(e){var tr=e.target.closest("tr[data-m]");if(tr)edit(+tr.getAttribute("data-m"))});
+  $("chart").addEventListener("click",function(e){var b=e.target.closest(".bar");if(b)edit(+b.getAttribute("data-m"))});
+  $("eNew").onclick=function(){resetForm()};
+  $("eSave").onclick=function(){
+    var e=readForm(), m=+$("fMonth").value;
+    if(e.kwh==null||isNaN(e.kwh)){$("eErr").textContent="발전량을 넣어 주세요.";$("fKwh").focus();return}
+    for(var k in e){if(typeof e[k]==="number"&&isNaN(e[k])){$("eErr").textContent="숫자 칸에 숫자만 넣어 주세요.";return}}
+    if(data.months[m]&&editing!==m&&!confirm(m+"월 기록이 이미 있어요. 새 값으로 바꿀까요?"))return;
+    $("eSave").disabled=true;$("eErr").textContent="";
+    api({action:"save",month:m,entry:e}).then(function(d){data=d;render();resetForm();$("eErr").textContent=m+"월을 저장했어요."})
+      .catch(function(err){$("eErr").textContent=err.message;if(err.status===401||err.status===429){pw=null;setPw(null);showLock(err.message)}})
+      .then(function(){$("eSave").disabled=false});
+  };
+  $("eDel").onclick=function(){
+    if(!editing||!confirm(editing+"월 기록을 지울까요? 지우면 되돌릴 수 없어요."))return;
+    var m=editing;
+    api({action:"del",month:m}).then(function(d){data=d;render();resetForm();$("eErr").textContent=m+"월을 지웠어요."}).catch(function(err){$("eErr").textContent=err.message});
+  };
+
+  // 여러 달 붙여넣기
+  $("bSave").onclick=function(){
+    var lines=$("bulkTxt").value.split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean), out=[], bad=[];
+    lines.forEach(function(l,i){
+      var c=l.split(/\t|\s{1,}/).map(function(s){return s.trim()}).filter(function(s){return s!==""});
+      var m=parseInt(String(c[0]).replace(/월/,""),10), kwh=parseNum(c[1]);
+      if(!(m>=1&&m<=12)||kwh==null||isNaN(kwh)){bad.push(i+1);return}
+      out.push({month:m,kwh:kwh,smpPrice:parseNum(c[2]),recPrice:parseNum(c[3]),paid:c[4]||"",smpAmt:parseNum(c[5]),recCnt:parseNum(c[6])});
+    });
+    if(bad.length){$("bErr").textContent=bad.join(", ")+"번째 줄을 읽지 못했어요. 월과 발전량을 확인해 주세요.";return}
+    if(!out.length){$("bErr").textContent="붙여넣은 내용이 없어요.";return}
+    var dup=out.filter(function(x){return data.months[x.month]}).map(function(x){return x.month+"월"});
+    if(dup.length&&!confirm(dup.join(", ")+"은 이미 있어요. 새 값으로 바꿀까요?"))return;
+    $("bSave").disabled=true;$("bErr").textContent="";
+    api({action:"bulk",entries:out}).then(function(d){data=d;render();resetForm();$("bulkTxt").value="";$("bErr").textContent=out.length+"개월을 저장했어요."})
+      .catch(function(err){$("bErr").textContent=err.message}).then(function(){$("bSave").disabled=false});
+  };
+
+  // 설정
+  function fillCfg(){$("cName").value=data.cfg.name||"";$("cCap").value=data.cfg.capKw||""}
+  document.querySelectorAll("details")[1].addEventListener("toggle",function(){if(this.open&&data)fillCfg()});
+  $("cSave").onclick=function(){
+    var cap=parseNum($("cCap").value);
+    if(cap!=null&&(isNaN(cap)||cap<0)){$("cErr").textContent="설비용량은 숫자로 넣어 주세요.";return}
+    api({action:"cfg",cfg:{name:$("cName").value.trim(),capKw:cap}}).then(function(d){data.cfg=d.cfg;render();$("cErr").textContent="설정을 저장했어요."}).catch(function(err){$("cErr").textContent=err.message});
+  };
+
+  // 연도 이동
+  $("ySel").onchange=function(){load(+this.value)};
+  $("yPrev").onclick=function(){load(year-1)};
+  $("yNext").onclick=function(){load(year+1)};
+
+  if(pw)load(year,true);else showLock("");
+})();
+</script>
+</body>
+</html>
