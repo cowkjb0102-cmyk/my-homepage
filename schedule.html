@@ -45,6 +45,11 @@ h2{font-size:14px;margin:4px 4px 10px;color:var(--sub);font-weight:600}
 .sheet .row{display:flex;gap:8px}
 .sheet .row>div{flex:1;min-width:0}
 .sheet label{display:block;font-size:12px;color:var(--sub);margin:0 0 4px 2px}
+.sheet .tm{border:0;margin:0;padding:0;min-width:0}
+.sheet .tm legend{font-size:12px;color:var(--sub);margin:0 0 4px 2px;padding:0}
+.sheet .tm .row>select{flex:1;min-width:0}
+.sheet select{width:100%;padding:12px 10px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:16px;font-family:inherit}
+.sheet select:disabled{opacity:.45}
 .sheet{overscroll-behavior:contain}
 .sheet .go{width:100%;padding:14px;border:0;border-radius:12px;background:var(--pri);color:var(--onpri);font-size:16px;font-weight:700;cursor:pointer}
 .cancel{width:100%;background:none;border:0;color:var(--sub);padding:10px;margin-top:4px;font-size:14px;cursor:pointer}
@@ -79,10 +84,20 @@ h2{font-size:14px;margin:4px 4px 10px;color:var(--sub);font-weight:600}
   <div class="sheet" role="dialog" aria-modal="true" aria-label="일정 추가">
     <label for="title">일정</label>
     <input type="text" id="title" name="title" autocomplete="off" placeholder="예: 병원 예약…">
-    <div class="row">
-      <div><label for="date">날짜</label><input type="date" id="date" name="date"></div>
-      <div><label for="time">시간 (선택)</label><input type="time" id="time" name="time"></div>
-    </div>
+    <label for="date">날짜</label>
+    <input type="date" id="date" name="date">
+    <fieldset class="tm">
+      <legend>시간 (선택)</legend>
+      <div class="row">
+        <select id="ampm" name="ampm" aria-label="오전 또는 오후">
+          <option value="">시간 없음</option>
+          <option value="am">오전</option>
+          <option value="pm">오후</option>
+        </select>
+        <select id="hh" name="hour" aria-label="시" disabled></select>
+        <select id="mm" name="minute" aria-label="분" disabled></select>
+      </div>
+    </fieldset>
     <label for="memo">메모 (선택)</label>
     <input type="text" id="memo" name="memo" autocomplete="off" placeholder="예: 진료 카드 챙기기…">
     <button class="go" id="save" type="button">저장</button>
@@ -115,20 +130,41 @@ function render(){
   var sd=new Date(sel+"T00:00:00");
   $("dayttl").textContent=(sd.getMonth()+1)+"월 "+sd.getDate()+"일 ("+"일월화수목금토"[sd.getDay()]+") 일정";
   var list=byDate(sel);
-  $("list").innerHTML=list.map(function(x){return '<div class="item"><div class="t">'+(x.time?esc(x.time):"종일")+'</div><div class="m"><b>'+esc(x.title)+'</b>'+(x.memo?'<span>'+esc(x.memo)+'</span>':'')+'</div><button class="x" data-id="'+x.id+'" aria-label="삭제">✕</button></div>'}).join("")||'<div class="empty">이 날은 일정이 없어요.<br>아래 + 버튼으로 추가해보세요.</div>';
+  $("list").innerHTML=list.map(function(x){return '<div class="item"><div class="t">'+(x.time?esc(showTime(x.time)):"종일")+'</div><div class="m"><b>'+esc(x.title)+'</b>'+(x.memo?'<span>'+esc(x.memo)+'</span>':'')+'</div><button class="x" data-id="'+x.id+'" aria-label="삭제">✕</button></div>'}).join("")||'<div class="empty">이 날은 일정이 없어요.<br>아래 + 버튼으로 추가해보세요.</div>';
 }
 function shift(n){view=new Date(view.getFullYear(),view.getMonth()+n,1);render()}
 $("prev").onclick=function(){shift(-1)};$("next").onclick=function(){shift(1)};
 $("tdy").onclick=function(){var t=new Date();view=new Date(t.getFullYear(),t.getMonth(),1);sel=fmt(t);render()};
 $("grid").onclick=function(e){var b=e.target.closest&&e.target.closest("[data-d]");if(b){sel=b.getAttribute("data-d");render()}};
-$("fab").onclick=function(){$("title").value="";$("time").value="";$("memo").value="";$("date").value=sel;$("ov").classList.add("on");$("title").focus()};
+// 시간 고르기: 오전/오후 → 시(1~12) → 분(10분 단위)
+(function(){
+  var h="",m="";
+  for(var i=1;i<=12;i++)h+='<option value="'+i+'">'+i+'시</option>';
+  for(var j=0;j<60;j+=10)m+='<option value="'+pad(j)+'">'+pad(j)+'분</option>';
+  $("hh").innerHTML=h;$("mm").innerHTML=m;
+})();
+function syncTime(){var off=!$("ampm").value;$("hh").disabled=off;$("mm").disabled=off}
+$("ampm").onchange=syncTime;
+function resetTime(){$("ampm").value="";$("hh").value="9";$("mm").value="00";syncTime()}
+// 고른 값을 "14:30" 같은 24시간 형식으로 (저장·정렬용)
+function pickedTime(){
+  var ap=$("ampm").value;if(!ap)return "";
+  var hr=+$("hh").value%12+(ap==="pm"?12:0);
+  return pad(hr)+":"+$("mm").value;
+}
+// 목록에는 "오후 2:30"처럼 보여주기
+function showTime(t){
+  var p=/^(\d{2}):(\d{2})$/.exec(t);if(!p)return t;
+  var hr=+p[1];return (hr<12?"오전 ":"오후 ")+(hr%12||12)+":"+p[2];
+}
+$("fab").onclick=function(){$("title").value="";resetTime();$("memo").value="";$("date").value=sel;$("ov").classList.add("on");$("title").focus()};
 function close(){if(!$("ov").classList.contains("on"))return;$("ov").classList.remove("on");$("fab").focus()}
 document.addEventListener("keydown",function(e){if(e.key==="Escape")close()});
 $("cx").onclick=close;$("ov").onclick=function(e){if(e.target===$("ov"))close()};
 $("save").onclick=function(){
   var ti=$("title").value.trim();if(!ti){$("title").focus();return}
   var ds=$("date").value||sel;
-  items.push({id:Date.now(),date:ds,time:$("time").value,title:ti,memo:$("memo").value.trim()});
+  items.push({id:Date.now(),date:ds,time:pickedTime(),title:ti,memo:$("memo").value.trim()});
   persist();sel=ds;var p=ds.split("-");view=new Date(+p[0],+p[1]-1,1);close();render();
 };
 $("list").onclick=function(e){
