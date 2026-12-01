@@ -102,6 +102,27 @@ textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--l
   .form{grid-template-columns:repeat(2,minmax(0,1fr))}
   .card{padding:16px}
 }
+
+/* 발전소 탭 */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+.tab{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-size:14.5px;font-weight:500;color:var(--muted);text-decoration:none}
+.tab[aria-current="true"]{background:var(--pill);border-color:var(--pill);color:var(--onpill)}
+.tab .dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.tab.add{border-style:dashed;color:var(--accent)}
+/* 전체 보기 */
+.bar.stack{flex-direction:column-reverse}
+.bar.stack i:last-of-type{border-radius:4px 4px 0 0}
+.htbl{min-width:560px}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.plist li:last-child{border-bottom:0}
+.plist .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.plist .nm{flex:1;min-width:0}
+.plist .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .nm small{color:var(--muted);font-size:12.5px}
+.mv{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--paper);cursor:pointer}
+.mv:disabled{opacity:.35;cursor:default}
+.empty-box{text-align:center;padding:30px 10px}
 </style>
 </head>
 <body>
@@ -154,66 +175,104 @@ textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--l
       </div>
     </div>
 
-    <div class="kpi" id="kpi"></div>
+    <nav class="tabs" id="tabs" aria-label="발전소 고르기"></nav>
 
-    <div class="card">
-      <h2>월별 수익</h2>
-      <div class="chart" id="chart" aria-label="월별 수익 막대그래프"></div>
-      <div class="mlabels" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div>
-      <div class="legend"><span style="--c:var(--smp)">SMP 금액</span><span style="--c:var(--rec)">REC 금액</span></div>
+    <!-- 발전소가 하나도 없을 때 -->
+    <div class="card empty-box" id="noPlant" hidden>
+      <h2>첫 발전소를 추가해 주세요</h2>
+      <p class="muted">발전소 이름과 설비용량을 넣으면 시작할 수 있어요.</p>
+      <button class="btn pri" type="button" data-add>발전소 추가</button>
     </div>
 
-    <div class="card">
-      <h2>월별 발전 현황</h2>
-      <p class="hint">줄을 누르면 아래 입력 칸에서 고칠 수 있어요. <span class="ov">✎</span> 표시는 고지서 값으로 직접 넣은 숫자예요.</p>
-      <div class="tblw">
-        <table>
-          <thead><tr><th scope="col">월</th><th scope="col">발전량(kWh)</th><th scope="col">SMP 단가</th><th scope="col">SMP 금액</th><th scope="col">평균 발전시간</th><th scope="col">REC 개수</th><th scope="col">REC 단가</th><th scope="col">REC 금액</th><th scope="col">월 합계</th><th scope="col">입금일</th></tr></thead>
-          <tbody id="rows"></tbody>
-          <tfoot id="foot"></tfoot>
-        </table>
-      </div>
-    </div>
+    <div id="body">
+      <div class="kpi" id="kpi"></div>
 
-    <div class="card" id="editCard">
-      <h2 id="editTtl">한 달 넣기</h2>
-      <form id="ef" class="form" novalidate>
-        <div><label for="fMonth">월</label><select class="field" id="fMonth"></select></div>
-        <div><label for="fKwh">발전량 (kWh)</label><input class="field" id="fKwh" inputmode="decimal" autocomplete="off" placeholder="예: 10,000…"></div>
-        <div><label for="fSmp">SMP 단가 (원)</label><input class="field" id="fSmp" inputmode="decimal" autocomplete="off" placeholder="예: 100.00…"></div>
-        <div><label for="fRec">REC 단가 (원)</label><input class="field" id="fRec" inputmode="numeric" autocomplete="off" placeholder="예: 70,000…"></div>
-        <div><label for="fPaid">입금일</label><input class="field" id="fPaid" autocomplete="off" placeholder="예: 3월 15일…"></div>
-        <div><label for="fSmpAmt">SMP 금액 (직접 입력, 선택)</label><input class="field" id="fSmpAmt" inputmode="numeric" autocomplete="off"><div class="auto" id="aSmp"></div></div>
-        <div><label for="fRecCnt">REC 개수 (직접 입력, 선택)</label><input class="field" id="fRecCnt" inputmode="numeric" autocomplete="off"><div class="auto" id="aRec"></div></div>
-        <div><label>월 합계 (자동)</label><div class="field" id="aTot" style="display:flex;align-items:center;background:var(--chip);border-color:transparent"></div></div>
-      </form>
-      <p class="err" id="eErr" role="alert"></p>
-      <div class="acts">
-        <button class="btn pri" type="button" id="eSave">저장</button>
-        <button class="btn" type="button" id="eNew">새로 쓰기</button>
-        <button class="btn danger" type="button" id="eDel" hidden>이 달 지우기</button>
+      <div class="card">
+        <h2 id="chartTtl">월별 수익</h2>
+        <div class="chart" id="chart"></div>
+        <div class="mlabels" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div>
+        <div class="legend" id="legend"></div>
       </div>
 
-      <details id="bulk">
-        <summary>여러 달 한꺼번에 넣기 (엑셀에서 복사해 붙여넣기)</summary>
-        <p class="hint">한 줄에 한 달씩: <b>월, 발전량, SMP단가, REC단가, 입금일, SMP금액, REC개수</b> 순서예요. 칸 사이는 탭(엑셀 복사)이나 띄어쓰기로 나눠요. 입금일, SMP금액, REC개수는 비워도 돼요. 입금일은 "3/18"처럼 띄어쓰기 없이 적어 주세요.</p>
-        <label class="sr" for="bulkTxt">여러 달 붙여넣기</label>
-        <textarea id="bulkTxt" spellcheck="false" placeholder="1	10000	100.00	70000	3/15
-2	12000	105.50	71000	4/15"></textarea>
-        <p class="err" id="bErr" role="alert"></p>
-        <div class="acts"><button class="btn pri" type="button" id="bSave">붙여넣은 내용 저장</button></div>
-      </details>
-
-      <details>
-        <summary>발전소 설정 (이름, 설비용량)</summary>
-        <div class="form" style="margin-top:10px">
-          <div><label for="cName">발전소 이름</label><input class="field" id="cName" autocomplete="off" maxlength="40"></div>
-          <div><label for="cCap">설비용량 (kW)</label><input class="field" id="cCap" inputmode="decimal" autocomplete="off" placeholder="예: 100…"></div>
+      <!-- 전체 보기: 발전소별 월 합계, 연도별 비교, 발전소 관리 -->
+      <div id="allView">
+        <div class="card">
+          <h2>발전소별 월 수익</h2>
+          <div class="tblw"><table class="htbl"><thead id="aHead"></thead><tbody id="aRows"></tbody><tfoot id="aFoot"></tfoot></table></div>
         </div>
-        <p class="hint">설비용량은 평균 발전시간(발전량 ÷ 용량 ÷ 그달 날수)을 계산할 때 써요.</p>
-        <p class="err" id="cErr" role="alert"></p>
-        <div class="acts"><button class="btn" type="button" id="cSave">설정 저장</button></div>
-      </details>
+        <div class="card">
+          <h2>연도별 비교</h2>
+          <p class="hint">해마다 기록이 쌓이면 여기서 한눈에 비교할 수 있어요.</p>
+          <div class="tblw"><table class="htbl"><thead id="hHead"></thead><tbody id="hRows"></tbody></table></div>
+        </div>
+        <div class="card">
+          <h2>발전소 관리</h2>
+          <ul class="plist" id="plist"></ul>
+          <div class="acts"><button class="btn" type="button" data-add>+ 발전소 추가</button></div>
+        </div>
+      </div>
+
+      <!-- 발전소 하나 보기 -->
+      <div id="plantView">
+        <div class="card">
+          <h2>월별 발전 현황</h2>
+          <p class="hint">줄을 누르면 아래 입력 칸에서 고칠 수 있어요. <span class="ov">✎</span> 표시는 고지서 값으로 직접 넣은 숫자예요.</p>
+          <div class="tblw">
+            <table>
+              <thead><tr><th scope="col">월</th><th scope="col">발전량(kWh)</th><th scope="col">SMP 단가</th><th scope="col">SMP 금액</th><th scope="col">평균 발전시간</th><th scope="col">REC 개수</th><th scope="col">REC 단가</th><th scope="col">REC 금액</th><th scope="col">월 합계</th><th scope="col">입금일</th></tr></thead>
+              <tbody id="rows"></tbody>
+              <tfoot id="foot"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" id="editCard">
+          <h2 id="editTtl">한 달 넣기</h2>
+          <form id="ef" class="form" novalidate>
+            <div><label for="fMonth">월</label><select class="field" id="fMonth"></select></div>
+            <div><label for="fKwh">발전량 (kWh)</label><input class="field" id="fKwh" inputmode="decimal" autocomplete="off" placeholder="예: 10,000…"></div>
+            <div><label for="fSmp">SMP 단가 (원)</label><input class="field" id="fSmp" inputmode="decimal" autocomplete="off" placeholder="예: 100.00…"></div>
+            <div><label for="fRec">REC 단가 (원)</label><input class="field" id="fRec" inputmode="numeric" autocomplete="off" placeholder="예: 70,000…"></div>
+            <div><label for="fPaid">입금일</label><input class="field" id="fPaid" autocomplete="off" placeholder="예: 3월 15일…"></div>
+            <div><label for="fSmpAmt">SMP 금액 (직접 입력, 선택)</label><input class="field" id="fSmpAmt" inputmode="numeric" autocomplete="off"><div class="auto" id="aSmp"></div></div>
+            <div><label for="fRecCnt">REC 개수 (직접 입력, 선택)</label><input class="field" id="fRecCnt" inputmode="numeric" autocomplete="off"><div class="auto" id="aRec"></div></div>
+            <div><label>월 합계 (자동)</label><div class="field" id="aTot" style="display:flex;align-items:center;background:var(--chip);border-color:transparent"></div></div>
+          </form>
+          <p class="err" id="eErr" role="alert"></p>
+          <div class="acts">
+            <button class="btn pri" type="button" id="eSave">저장</button>
+            <button class="btn" type="button" id="eNew">새로 쓰기</button>
+            <button class="btn danger" type="button" id="eDel" hidden>이 달 지우기</button>
+          </div>
+
+          <details id="bulk">
+            <summary>여러 달 한꺼번에 넣기 (엑셀에서 복사해 붙여넣기)</summary>
+            <p class="hint">한 줄에 한 달씩: <b>월, 발전량, SMP단가, REC단가, 입금일, SMP금액, REC개수</b> 순서예요. 칸 사이는 탭(엑셀 복사)이나 띄어쓰기로 나눠요. 입금일, SMP금액, REC개수는 비워도 돼요. 입금일은 "3/18"처럼 띄어쓰기 없이 적어 주세요.</p>
+            <label class="sr" for="bulkTxt">여러 달 붙여넣기</label>
+            <textarea id="bulkTxt" spellcheck="false" placeholder="1	10000	100.00	70000	3/15
+2	12000	105.50	71000	4/15"></textarea>
+            <p class="err" id="bErr" role="alert"></p>
+            <div class="acts"><button class="btn pri" type="button" id="bSave">붙여넣은 내용 저장</button></div>
+          </details>
+        </div>
+      </div>
+
+      <!-- 발전소 추가/고치기 -->
+      <div class="card" id="plantCard" hidden>
+        <h2 id="pTtl">발전소 추가</h2>
+        <div class="form">
+          <div><label for="pName">발전소 이름</label><input class="field" id="pName" autocomplete="off" maxlength="40" placeholder="예: OO 1호…"></div>
+          <div><label for="pCap">설비용량 (kW)</label><input class="field" id="pCap" inputmode="decimal" autocomplete="off" placeholder="예: 100…"></div>
+          <div><label for="pW">REC 가중치</label><input class="field" id="pW" inputmode="decimal" autocomplete="off" placeholder="1.2"></div>
+        </div>
+        <p class="hint">설비용량은 평균 발전시간(발전량 ÷ 용량 ÷ 그달 날수), REC 가중치는 REC 개수(발전량 × 가중치 ÷ 1000) 계산에 써요. 가중치를 모르면 1.2로 두세요.</p>
+        <p class="err" id="pErr" role="alert"></p>
+        <div class="acts">
+          <button class="btn pri" type="button" id="pSave">저장</button>
+          <button class="btn" type="button" id="pCancel">닫기</button>
+          <button class="btn danger" type="button" id="pDel" hidden>이 발전소 지우기</button>
+        </div>
+      </div>
     </div>
   </div>
 </main>
@@ -225,18 +284,20 @@ textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--l
   var KEY="ml_admin"; // 미디어 라이브러리와 같은 관리자 로그인(이 탭에서만 기억)
   function getPw(){try{return sessionStorage.getItem(KEY)}catch(e){return null}}
   function setPw(v){try{v?sessionStorage.setItem(KEY,v):sessionStorage.removeItem(KEY)}catch(e){}}
-  var pw=getPw(), year=new Date().getFullYear(), data=null, editing=null;
+  var pw=getPw(), year=new Date().getFullYear(), D=null, view="all", editing=null, editingPlant=null;
   var won=function(n){return Math.round(n).toLocaleString("ko-KR")};
   var fmt=function(n,d){return Number(n).toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d})};
   var parseNum=function(v){var s=String(v||"").replace(/[,\s원]/g,"");return s===""?null:Number(s)};
-  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function col(p){return /^#[0-9a-f]{6}$/i.test(p&&p.color)?p.color:"#999999"}
+  function plant(id){return D&&D.plants.filter(function(p){return p.id===id})[0]}
 
-  // 한 달 계산 (사진의 표와 같은 방식)
-  function calc(e,m){
-    var days=new Date(year,m,0).getDate(), cap=(data&&data.cfg.capKw)||0;
-    var smpAuto=Math.floor(e.kwh*(e.smpPrice||0)*1.1), recAuto=Math.round(e.kwh*1.2/1000);
-    var smpAmt=e.smpAmt!=null?e.smpAmt:smpAuto, recCnt=e.recCnt!=null?e.recCnt:recAuto, recAmt=recCnt*(e.recPrice||0);
-    return {smpAmt:smpAmt,smpAuto:smpAuto,recCnt:recCnt,recAuto:recAuto,recAmt:recAmt,total:smpAmt+recAmt,hours:cap?e.kwh/(cap*days):null};
+  // 입력 중 미리보기 계산 (저장된 값의 계산은 서버가 해서 보내줘요)
+  function previewCalc(e,m,p){
+    var kwh=e.kwh||0, days=new Date(year,m,0).getDate();
+    var smpAuto=Math.floor(kwh*(e.smpPrice||0)*1.1), recAuto=Math.round(kwh*((p&&p.recWeight)||1.2)/1000);
+    var smpAmt=e.smpAmt!=null?e.smpAmt:smpAuto, recCnt=e.recCnt!=null?e.recCnt:recAuto;
+    return {smpAuto:smpAuto,recAuto:recAuto,total:smpAmt+recCnt*(e.recPrice||0)};
   }
 
   function api(body){
@@ -244,6 +305,7 @@ textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--l
     return fetch("/api/solar",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),cache:"no-store"})
       .then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok){var e=new Error(d.error||"문제가 생겼어요.");e.status=r.status;throw e}return d})});
   }
+  function authFail(e){if(e.status===401||e.status===429){pw=null;setPw(null);showLock(e.message);return true}return false}
 
   // ---------- 잠금 ----------
   function showLock(msg){$("app").hidden=true;$("lock").hidden=false;$("lockErr").textContent=msg||"";$("pw").value="";setTimeout(function(){$("pw").focus()},0)}
@@ -252,143 +314,217 @@ textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--l
     if(!v){$("lockErr").textContent="비밀번호를 넣어 주세요.";return}
     pw=v;load(year,true);
   });
-  $("logout").onclick=function(){pw=null;setPw(null);data=null;showLock("잠갔어요.")};
+  $("logout").onclick=function(){pw=null;setPw(null);D=null;showLock("잠갔어요.")};
 
   function load(y,fromLogin){
     year=y;
-    api({action:"load",year:y}).then(function(d){
+    return api({action:"load",year:y}).then(function(d){
       if(fromLogin)setPw(pw);
-      data=d;$("lock").hidden=true;$("app").hidden=false;render();resetForm();
-    }).catch(function(e){
-      if(e.status===401||e.status===429){pw=null;setPw(null);showLock(e.message)}
-      else if(!$("app").hidden){$("eErr").textContent=e.message}else showLock(e.message);
-    });
+      got(d);$("lock").hidden=true;$("app").hidden=false;
+    }).catch(function(e){if(!authFail(e)){if($("app").hidden)showLock(e.message);else $("eErr").textContent=e.message}});
   }
+  function got(d){
+    D=d;
+    // 주소 뒤 #발전소 로 보던 화면 기억
+    var h=(location.hash||"").slice(1);
+    if(h&&h!=="all"&&plant(h))view=h; else if(view!=="all"&&!plant(view))view="all";
+    render();
+  }
+  window.addEventListener("hashchange",function(){if(!D)return;var h=location.hash.slice(1);view=plant(h)?h:"all";closePlantCard();render()});
+  function go(v){if(location.hash.slice(1)!==v)location.hash=v;else{view=v;render()}}
 
   // ---------- 화면 ----------
   function render(){
-    var cfg=data.cfg, ms=data.months, list=[], i;
-    $("ttl").textContent=cfg.name+" 태양광";
-    $("sub").textContent=(cfg.capKw?"설비용량 "+fmt(cfg.capKw,cfg.capKw%1?2:0)+"kW · ":"")+year+"년";
-    document.title=cfg.name+" 태양광 | 태영, 태완";
-    // 연도 고르기
-    var ys=data.years.slice(); [year,new Date().getFullYear()].forEach(function(v){if(ys.indexOf(v)<0)ys.push(v)}); ys.sort();
+    var hasPlants=D.plants.length>0;
+    $("noPlant").hidden=hasPlants; $("body").hidden=!hasPlants&&$("plantCard").hidden;
+    // 연도
+    var ys=D.years.slice(); [year,new Date().getFullYear()].forEach(function(v){if(ys.indexOf(v)<0)ys.push(v)}); ys.sort();
     $("ySel").innerHTML=ys.map(function(v){return '<option value="'+v+'"'+(v===year?" selected":"")+'>'+v+'년</option>'}).join("");
-    for(i=1;i<=12;i++){if(ms[i])list.push({m:i,e:ms[i],c:calc(ms[i],i)})}
-    // 요약
-    var tot=0,kwh=0,hrs=0,nh=0;
-    list.forEach(function(x){tot+=x.c.total;kwh+=x.e.kwh;if(x.c.hours!=null){hrs+=x.c.hours;nh++}});
-    var n=list.length;
-    $("kpi").innerHTML=
-      '<div><small>'+year+'년 수익'+(n?" ("+n+"개월)":"")+'</small><b>'+won(tot)+'<i>원</i></b></div>'+
-      '<div><small>누적 발전량</small><b>'+won(kwh)+'<i>kWh</i></b></div>'+
-      '<div><small>월평균 수익</small><b>'+(n?won(tot/n):"-")+'<i>'+(n?"원":"")+'</i></b></div>'+
-      '<div><small>평균 발전시간</small><b>'+(nh?fmt(hrs/nh,2):"-")+'<i>'+(nh?"시간":"")+'</i></b></div>';
-    // 그래프
-    var max=Math.max.apply(null,list.map(function(x){return x.c.total}).concat([1]));
-    var h="";
-    for(i=1;i<=12;i++){
-      var x=ms[i]?calc(ms[i],i):null;
-      if(x){
-        h+='<button type="button" class="bar" data-m="'+i+'" aria-label="'+i+'월 합계 '+won(x.total)+'원, 눌러서 고치기">'+
-          '<i class="r" style="height:'+(x.recAmt/max*88)+'%"></i><i class="s" style="height:'+(x.smpAmt/max*88)+'%"></i>'+
-          '<span class="tip" style="bottom:'+(x.total/max*88+2)+'%">'+fmt(x.total/10000,0)+'만</span></button>';
-      }else h+='<button type="button" class="bar empty" data-m="'+i+'" aria-label="'+i+'월 아직 없음, 눌러서 넣기"></button>';
+    // 탭
+    var t='<a class="tab" href="#all"'+(view==="all"?' aria-current="true"':'')+'>전체</a>';
+    D.plants.forEach(function(p){t+='<a class="tab" href="#'+p.id+'"'+(view===p.id?' aria-current="true"':'')+' style="--c:'+col(p)+'"><i class="dot" aria-hidden="true"></i>'+esc(p.name)+'</a>'});
+    t+='<button class="tab add" type="button" data-add>+ 발전소</button>';
+    $("tabs").innerHTML=t;
+    if(!hasPlants){$("ttl").textContent="태양광";$("sub").textContent="";return}
+    if(view==="all")renderAll();else renderPlant(plant(view));
+  }
+
+  function kpi(items){$("kpi").innerHTML=items.map(function(x){return '<div><small>'+x[0]+'</small><b>'+x[1]+'<i>'+(x[2]||"")+'</i></b></div>'}).join("")}
+
+  function renderAll(){
+    $("allView").hidden=false;$("plantView").hidden=true;
+    var c=D.combined, n=Object.keys(c.months).length, hs=0, hn=0;
+    D.plants.forEach(function(p){var t=D.byPlant[p.id].totals;if(t.hoursAvg!=null){hs+=t.hoursAvg;hn++}});
+    $("ttl").textContent="태양광 전체";
+    $("sub").textContent="발전소 "+D.plants.length+"곳 · "+year+"년";
+    document.title="태양광 전체 | 태영, 태완";
+    kpi([[year+"년 수익"+(n?" ("+n+"개월)":""),won(c.totals.total),"원"],["전체 발전량",won(c.totals.kwh),"kWh"],["월평균 수익",n?won(c.totals.total/n):"-",n?"원":""],["평균 발전시간",hn?fmt(hs/hn,2):"-",hn?"시간":""]]);
+    // 그래프: 발전소별로 쌓기
+    $("chartTtl").textContent="월별 수익 (발전소별)";
+    var max=1,m,h="";for(m=1;m<=12;m++)if(c.months[m])max=Math.max(max,c.months[m].total);
+    for(m=1;m<=12;m++){
+      var cm=c.months[m];
+      if(!cm){h+='<div class="bar empty" aria-hidden="true"></div>';continue}
+      var seg="";D.plants.forEach(function(p){var v=cm.byPlant[p.id];if(v)seg+='<i style="height:'+(v/max*88)+'%;background:'+col(p)+'"></i>'});
+      h+='<div class="bar stack" role="img" aria-label="'+m+'월 전체 '+won(cm.total)+'원">'+seg+'<span class="tip" style="bottom:'+(cm.total/max*88+2)+'%">'+fmt(cm.total/10000,0)+'만</span></div>';
     }
     $("chart").innerHTML=h;
-    // 표
+    $("legend").innerHTML=D.plants.map(function(p){return '<span style="--c:'+col(p)+'">'+esc(p.name)+'</span>'}).join("");
+    // 발전소별 월 합계 표
+    $("aHead").innerHTML='<tr><th scope="col">월</th>'+D.plants.map(function(p){return '<th scope="col">'+esc(p.name)+'</th>'}).join("")+'<th scope="col">전체 발전량(kWh)</th><th scope="col">전체 합계</th></tr>';
     var rows="";
-    for(i=1;i<=12;i++){
-      var e=ms[i];
-      if(!e){rows+='<tr class="none" data-m="'+i+'"><td>'+i+'월</td><td colspan="9" style="text-align:left">아직 없음</td></tr>';continue}
-      var c=calc(e,i);
-      rows+='<tr data-m="'+i+'"><td>'+i+'월</td><td>'+won(e.kwh)+'</td><td>'+(e.smpPrice!=null?fmt(e.smpPrice,2):"-")+'</td>'+
+    for(m=1;m<=12;m++){
+      var cm2=c.months[m];
+      rows+='<tr'+(cm2?'':' class="none"')+'><td>'+m+'월</td>'+D.plants.map(function(p){var v=cm2&&cm2.byPlant[p.id];return '<td>'+(v!=null?won(v):"-")+'</td>'}).join("")+'<td>'+(cm2?won(cm2.kwh):"-")+'</td><td class="sum">'+(cm2?won(cm2.total):"-")+'</td></tr>';
+    }
+    $("aRows").innerHTML=rows;
+    $("aFoot").innerHTML='<tr><td>합계</td>'+D.plants.map(function(p){return '<td>'+won(D.byPlant[p.id].totals.total)+'</td>'}).join("")+'<td>'+won(c.totals.kwh)+'</td><td>'+won(c.totals.total)+'</td></tr>';
+    // 연도별 비교
+    var H=D.history;
+    $("hHead").innerHTML='<tr><th scope="col">연도</th>'+D.plants.map(function(p){return '<th scope="col">'+esc(p.name)+'</th>'}).join("")+'<th scope="col">전체 발전량(kWh)</th><th scope="col">전체 수익</th></tr>';
+    $("hRows").innerHTML=H.years.filter(function(y){return H.combined[y]&&H.combined[y].months}).map(function(y){
+      return '<tr><td>'+y+'년</td>'+D.plants.map(function(p){var t=H.byPlant[p.id]&&H.byPlant[p.id][y];return '<td>'+(t?won(t.total)+' <small class="muted">('+t.months+'개월)</small>':"-")+'</td>'}).join("")+'<td>'+won(H.combined[y].kwh)+'</td><td class="sum">'+won(H.combined[y].total)+'</td></tr>';
+    }).join("")||'<tr class="none"><td colspan="'+(D.plants.length+3)+'">아직 기록이 없어요.</td></tr>';
+    // 발전소 관리
+    $("plist").innerHTML=D.plants.map(function(p,i){
+      return '<li style="--c:'+col(p)+'"><i class="dot" aria-hidden="true"></i><div class="nm"><b>'+esc(p.name)+'</b><small>'+(p.capKw?fmt(p.capKw,p.capKw%1?2:0)+"kW · ":"용량 미입력 · ")+"REC 가중치 "+fmt(p.recWeight||1.2,1)+'</small></div>'+
+        '<button class="mv" type="button" data-mv="'+p.id+'" data-dir="-1" aria-label="'+esc(p.name)+' 위로"'+(i===0?" disabled":"")+'>↑</button>'+
+        '<button class="mv" type="button" data-mv="'+p.id+'" data-dir="1" aria-label="'+esc(p.name)+' 아래로"'+(i===D.plants.length-1?" disabled":"")+'>↓</button>'+
+        '<button class="btn sm" type="button" data-edit="'+p.id+'">고치기</button></li>';
+    }).join("");
+  }
+
+  function renderPlant(p){
+    $("allView").hidden=true;$("plantView").hidden=false;
+    var r=D.byPlant[p.id], t=r.totals, ms=r.months, m;
+    $("ttl").textContent=p.name+" 태양광";
+    $("sub").textContent=(p.capKw?"설비용량 "+fmt(p.capKw,p.capKw%1?2:0)+"kW · ":"")+"REC 가중치 "+fmt(p.recWeight||1.2,1)+" · "+year+"년";
+    document.title=p.name+" 태양광 | 태영, 태완";
+    kpi([[year+"년 수익"+(t.months?" ("+t.months+"개월)":""),won(t.total),"원"],["누적 발전량",won(t.kwh),"kWh"],["월평균 수익",t.months?won(t.total/t.months):"-",t.months?"원":""],["평균 발전시간",t.hoursAvg!=null?fmt(t.hoursAvg,2):"-",t.hoursAvg!=null?"시간":""]]);
+    $("chartTtl").textContent="월별 수익";
+    var max=1;for(m=1;m<=12;m++)if(ms[m])max=Math.max(max,ms[m].calc.total);
+    var h="";
+    for(m=1;m<=12;m++){
+      var x=ms[m]&&ms[m].calc;
+      if(x)h+='<button type="button" class="bar" data-m="'+m+'" aria-label="'+m+'월 합계 '+won(x.total)+'원, 눌러서 고치기"><i class="r" style="height:'+(x.recAmt/max*88)+'%"></i><i class="s" style="height:'+(x.smpAmt/max*88)+'%"></i><span class="tip" style="bottom:'+(x.total/max*88+2)+'%">'+fmt(x.total/10000,0)+'만</span></button>';
+      else h+='<button type="button" class="bar empty" data-m="'+m+'" aria-label="'+m+'월 아직 없음, 눌러서 넣기"></button>';
+    }
+    $("chart").innerHTML=h;
+    $("legend").innerHTML='<span style="--c:var(--smp)">SMP 금액</span><span style="--c:var(--rec)">REC 금액</span>';
+    var rows="";
+    for(m=1;m<=12;m++){
+      var e=ms[m];
+      if(!e){rows+='<tr class="none" data-m="'+m+'"><td>'+m+'월</td><td colspan="9" style="text-align:left">아직 없음</td></tr>';continue}
+      var c=e.calc;
+      rows+='<tr data-m="'+m+'"><td>'+m+'월</td><td>'+won(c.kwh)+'</td><td>'+(e.smpPrice!=null?fmt(e.smpPrice,2):"-")+'</td>'+
         '<td>'+won(c.smpAmt)+(e.smpAmt!=null?'<span class="ov" title="직접 넣은 값">✎</span>':'')+'</td>'+
         '<td>'+(c.hours!=null?fmt(c.hours,2):"-")+'</td>'+
         '<td>'+won(c.recCnt)+(e.recCnt!=null?'<span class="ov" title="직접 넣은 값">✎</span>':'')+'</td>'+
         '<td>'+(e.recPrice!=null?won(e.recPrice):"-")+'</td><td>'+won(c.recAmt)+'</td><td class="sum">'+won(c.total)+'</td><td>'+esc(e.paid||"")+'</td></tr>';
     }
     $("rows").innerHTML=rows;
-    var sSmp=0,sRec=0,sCnt=0;list.forEach(function(x){sSmp+=x.c.smpAmt;sRec+=x.c.recAmt;sCnt+=x.c.recCnt});
-    $("foot").innerHTML=n?'<tr><td>합계</td><td>'+won(kwh)+'</td><td></td><td>'+won(sSmp)+'</td><td>'+(nh?"평균 "+fmt(hrs/nh,2):"")+'</td><td>'+won(sCnt)+'</td><td></td><td>'+won(sRec)+'</td><td>'+won(tot)+'</td><td></td></tr>':"";
+    $("foot").innerHTML=t.months?'<tr><td>합계</td><td>'+won(t.kwh)+'</td><td></td><td>'+won(t.smpAmt)+'</td><td>'+(t.hoursAvg!=null?"평균 "+fmt(t.hoursAvg,2):"")+'</td><td>'+won(t.recCnt)+'</td><td></td><td>'+won(t.recAmt)+'</td><td>'+won(t.total)+'</td><td></td></tr>':"";
+    if(editing==null)resetForm();
   }
 
-  // ---------- 입력 ----------
+  // ---------- 한 달 입력 ----------
   (function(){var o="";for(var i=1;i<=12;i++)o+='<option value="'+i+'">'+i+'월</option>';$("fMonth").innerHTML=o})();
   var F=["fKwh","fSmp","fRec","fPaid","fSmpAmt","fRecCnt"];
   function readForm(){return{kwh:parseNum($("fKwh").value),smpPrice:parseNum($("fSmp").value),recPrice:parseNum($("fRec").value),paid:$("fPaid").value.trim(),smpAmt:parseNum($("fSmpAmt").value),recCnt:parseNum($("fRecCnt").value)}}
   function preview(){
-    var e=readForm(), m=+$("fMonth").value;
+    var e=readForm();
     if(e.kwh==null||isNaN(e.kwh)){$("aSmp").textContent="";$("aRec").textContent="";$("aTot").textContent="-";return}
-    var c=calc(e,m);
-    $("aSmp").textContent="자동 계산: "+won(c.smpAuto)+"원";
-    $("aRec").textContent="자동 계산: "+c.recAuto+"개";
-    $("aTot").textContent=won(c.total)+"원";
+    var c=previewCalc(e,+$("fMonth").value,plant(view));
+    $("aSmp").textContent="자동 계산: "+won(c.smpAuto)+"원";$("aRec").textContent="자동 계산: "+c.recAuto+"개";$("aTot").textContent=won(c.total)+"원";
   }
   F.concat(["fMonth"]).forEach(function(id){$(id).addEventListener("input",preview);$(id).addEventListener("change",preview)});
+  function months(){var p=plant(view);return p?D.byPlant[p.id].months:{}}
   function resetForm(m){
     editing=null;F.forEach(function(id){$(id).value=""});
-    if(!m){for(m=1;m<=12;m++)if(!data.months[m])break;if(m>12)m=12}
+    var ms=months();if(!m){for(m=1;m<=12;m++)if(!ms[m])break;if(m>12)m=12}
     $("fMonth").value=m;$("editTtl").textContent="한 달 넣기";$("eDel").hidden=true;$("eErr").textContent="";preview();
   }
   function edit(m){
-    var e=data.months[m]; if(!e){resetForm(m);$("fKwh").focus();scrollToEdit();return}
+    var e=months()[m];if(!e){resetForm(m);scrollTo("editCard");$("fKwh").focus();return}
     editing=m;$("fMonth").value=m;
     $("fKwh").value=e.kwh;$("fSmp").value=e.smpPrice!=null?e.smpPrice:"";$("fRec").value=e.recPrice!=null?e.recPrice:"";
     $("fPaid").value=e.paid||"";$("fSmpAmt").value=e.smpAmt!=null?e.smpAmt:"";$("fRecCnt").value=e.recCnt!=null?e.recCnt:"";
-    $("editTtl").textContent=m+"월 고치기";$("eDel").hidden=false;$("eErr").textContent="";preview();scrollToEdit();
+    $("editTtl").textContent=m+"월 고치기";$("eDel").hidden=false;$("eErr").textContent="";preview();scrollTo("editCard");
   }
-  function scrollToEdit(){$("editCard").scrollIntoView({behavior:"smooth",block:"start"})}
+  function scrollTo(id){$(id).scrollIntoView({behavior:"smooth",block:"start"})}
   $("rows").addEventListener("click",function(e){var tr=e.target.closest("tr[data-m]");if(tr)edit(+tr.getAttribute("data-m"))});
-  $("chart").addEventListener("click",function(e){var b=e.target.closest(".bar");if(b)edit(+b.getAttribute("data-m"))});
+  $("chart").addEventListener("click",function(e){var b=e.target.closest(".bar[data-m]");if(b)edit(+b.getAttribute("data-m"))});
   $("eNew").onclick=function(){resetForm()};
   $("eSave").onclick=function(){
-    var e=readForm(), m=+$("fMonth").value;
+    var e=readForm(), m=+$("fMonth").value, ms=months();
     if(e.kwh==null||isNaN(e.kwh)){$("eErr").textContent="발전량을 넣어 주세요.";$("fKwh").focus();return}
     for(var k in e){if(typeof e[k]==="number"&&isNaN(e[k])){$("eErr").textContent="숫자 칸에 숫자만 넣어 주세요.";return}}
-    if(data.months[m]&&editing!==m&&!confirm(m+"월 기록이 이미 있어요. 새 값으로 바꿀까요?"))return;
+    if(ms[m]&&editing!==m&&!confirm(m+"월 기록이 이미 있어요. 새 값으로 바꿀까요?"))return;
     $("eSave").disabled=true;$("eErr").textContent="";
-    api({action:"save",month:m,entry:e}).then(function(d){data=d;render();resetForm();$("eErr").textContent=m+"월을 저장했어요."})
-      .catch(function(err){$("eErr").textContent=err.message;if(err.status===401||err.status===429){pw=null;setPw(null);showLock(err.message)}})
-      .then(function(){$("eSave").disabled=false});
+    api({action:"save",plantId:view,month:m,entry:e}).then(function(d){editing=null;got(d);resetForm();$("eErr").textContent=m+"월을 저장했어요."})
+      .catch(function(err){if(!authFail(err))$("eErr").textContent=err.message}).then(function(){$("eSave").disabled=false});
   };
   $("eDel").onclick=function(){
     if(!editing||!confirm(editing+"월 기록을 지울까요? 지우면 되돌릴 수 없어요."))return;
     var m=editing;
-    api({action:"del",month:m}).then(function(d){data=d;render();resetForm();$("eErr").textContent=m+"월을 지웠어요."}).catch(function(err){$("eErr").textContent=err.message});
+    api({action:"del",plantId:view,month:m}).then(function(d){editing=null;got(d);resetForm();$("eErr").textContent=m+"월을 지웠어요."}).catch(function(err){if(!authFail(err))$("eErr").textContent=err.message});
   };
-
   // 여러 달 붙여넣기
   $("bSave").onclick=function(){
-    var lines=$("bulkTxt").value.split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean), out=[], bad=[];
+    var lines=$("bulkTxt").value.split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean), out=[], bad=[], ms=months();
     lines.forEach(function(l,i){
-      var c=l.split(/\t|\s{1,}/).map(function(s){return s.trim()}).filter(function(s){return s!==""});
+      var c=l.split(/\t|\s+/).filter(function(s){return s!==""});
       var m=parseInt(String(c[0]).replace(/월/,""),10), kwh=parseNum(c[1]);
       if(!(m>=1&&m<=12)||kwh==null||isNaN(kwh)){bad.push(i+1);return}
       out.push({month:m,kwh:kwh,smpPrice:parseNum(c[2]),recPrice:parseNum(c[3]),paid:c[4]||"",smpAmt:parseNum(c[5]),recCnt:parseNum(c[6])});
     });
     if(bad.length){$("bErr").textContent=bad.join(", ")+"번째 줄을 읽지 못했어요. 월과 발전량을 확인해 주세요.";return}
     if(!out.length){$("bErr").textContent="붙여넣은 내용이 없어요.";return}
-    var dup=out.filter(function(x){return data.months[x.month]}).map(function(x){return x.month+"월"});
+    var dup=out.filter(function(x){return ms[x.month]}).map(function(x){return x.month+"월"});
     if(dup.length&&!confirm(dup.join(", ")+"은 이미 있어요. 새 값으로 바꿀까요?"))return;
     $("bSave").disabled=true;$("bErr").textContent="";
-    api({action:"bulk",entries:out}).then(function(d){data=d;render();resetForm();$("bulkTxt").value="";$("bErr").textContent=out.length+"개월을 저장했어요."})
-      .catch(function(err){$("bErr").textContent=err.message}).then(function(){$("bSave").disabled=false});
+    api({action:"bulk",plantId:view,entries:out}).then(function(d){got(d);resetForm();$("bulkTxt").value="";$("bErr").textContent=out.length+"개월을 저장했어요."})
+      .catch(function(err){if(!authFail(err))$("bErr").textContent=err.message}).then(function(){$("bSave").disabled=false});
   };
 
-  // 설정
-  function fillCfg(){$("cName").value=data.cfg.name||"";$("cCap").value=data.cfg.capKw||""}
-  document.querySelectorAll("details")[1].addEventListener("toggle",function(){if(this.open&&data)fillCfg()});
-  $("cSave").onclick=function(){
-    var cap=parseNum($("cCap").value);
-    if(cap!=null&&(isNaN(cap)||cap<0)){$("cErr").textContent="설비용량은 숫자로 넣어 주세요.";return}
-    api({action:"cfg",cfg:{name:$("cName").value.trim(),capKw:cap}}).then(function(d){data.cfg=d.cfg;render();$("cErr").textContent="설정을 저장했어요."}).catch(function(err){$("cErr").textContent=err.message});
+  // ---------- 발전소 추가/고치기 ----------
+  function openPlantCard(id){
+    var p=id?plant(id):null; editingPlant=p?p.id:null;
+    $("pTtl").textContent=p?p.name+" 고치기":"발전소 추가";
+    $("pName").value=p?p.name:"";$("pCap").value=p&&p.capKw?p.capKw:"";$("pW").value=p?(p.recWeight||1.2):"1.2";
+    $("pDel").hidden=!p;$("pErr").textContent="";$("plantCard").hidden=false;$("body").hidden=false;
+    scrollTo("plantCard");setTimeout(function(){$("pName").focus()},300);
+  }
+  function closePlantCard(){$("plantCard").hidden=true;editingPlant=null;if(D&&!D.plants.length)$("body").hidden=true}
+  document.addEventListener("click",function(e){
+    if(e.target.closest("[data-add]")){openPlantCard(null);return}
+    var ed=e.target.closest("[data-edit]");if(ed){openPlantCard(ed.getAttribute("data-edit"));return}
+    var mv=e.target.closest("[data-mv]");
+    if(mv){api({action:"plantMove",plantId:mv.getAttribute("data-mv"),dir:+mv.getAttribute("data-dir")}).then(got).catch(function(err){if(!authFail(err))alert(err.message)})}
+  });
+  $("pCancel").onclick=closePlantCard;
+  $("pSave").onclick=function(){
+    var name=$("pName").value.trim(), cap=parseNum($("pCap").value), w=parseNum($("pW").value);
+    if(!name){$("pErr").textContent="발전소 이름을 넣어 주세요.";$("pName").focus();return}
+    if((cap!=null&&(isNaN(cap)||cap<0))||(w!=null&&(isNaN(w)||w<=0))){$("pErr").textContent="용량과 가중치는 숫자로 넣어 주세요.";return}
+    var body=editingPlant?{action:"plantUpdate",plantId:editingPlant}:{action:"plantAdd"};
+    body.plant={name:name,capKw:cap,recWeight:w};
+    $("pSave").disabled=true;
+    api(body).then(function(d){var nid=d.newPlantId;closePlantCard();got(d);if(nid)go(nid)})
+      .catch(function(err){if(!authFail(err))$("pErr").textContent=err.message}).then(function(){$("pSave").disabled=false});
+  };
+  $("pDel").onclick=function(){
+    var p=plant(editingPlant);if(!p)return;
+    var typed=prompt("'"+p.name+"'의 모든 기록이 지워지고 되돌릴 수 없어요.\n지우려면 발전소 이름을 똑같이 입력하세요.");
+    if(typed===null)return;
+    if(typed.trim()!==p.name){$("pErr").textContent="이름이 달라서 지우지 않았어요.";return}
+    api({action:"plantDel",plantId:p.id}).then(function(d){closePlantCard();view="all";got(d);go("all")}).catch(function(err){if(!authFail(err))$("pErr").textContent=err.message});
   };
 
   // 연도 이동
-  $("ySel").onchange=function(){load(+this.value)};
-  $("yPrev").onclick=function(){load(year-1)};
-  $("yNext").onclick=function(){load(year+1)};
+  $("ySel").onchange=function(){editing=null;load(+this.value)};
+  $("yPrev").onclick=function(){editing=null;load(year-1)};
+  $("yNext").onclick=function(){editing=null;load(year+1)};
 
   if(pw)load(year,true);else showLock("");
 })();
