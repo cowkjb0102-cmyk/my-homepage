@@ -85,6 +85,7 @@ td .ov{color:var(--accent);font-size:11px;margin-left:3px}
 /* 입력 */
 .form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 12px}
 .form label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.form .calc{display:flex;align-items:center;background:var(--chip);border-color:transparent;font-variant-numeric:tabular-nums}
 .form .auto{font-size:12px;color:var(--muted);margin-top:3px;min-height:1.3em}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 details{margin-top:14px}
@@ -229,14 +230,17 @@ textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--l
         <div class="card" id="editCard">
           <h2 id="editTtl">한 달 넣기</h2>
           <form id="ef" class="form" novalidate>
+            <!-- 순서는 위 '월별 발전 현황' 표의 칸 순서와 같아요 -->
             <div><label for="fMonth">월</label><select class="field" id="fMonth"></select></div>
             <div><label for="fKwh">발전량 (kWh)</label><input class="field" id="fKwh" inputmode="decimal" autocomplete="off" placeholder="예: 10,000…"></div>
             <div><label for="fSmp">SMP 단가 (원)</label><input class="field" id="fSmp" inputmode="decimal" autocomplete="off" placeholder="예: 100.00…"></div>
-            <div><label for="fRec">REC 단가 (원)</label><input class="field" id="fRec" inputmode="numeric" autocomplete="off" placeholder="예: 70,000…"></div>
-            <div><label for="fPaid">입금일</label><input class="field" id="fPaid" autocomplete="off" placeholder="예: 3월 15일…"></div>
             <div><label for="fSmpAmt">SMP 금액 (직접 입력, 선택)</label><input class="field" id="fSmpAmt" inputmode="numeric" autocomplete="off"><div class="auto" id="aSmp"></div></div>
+            <div><label>평균 발전시간 (자동)</label><div class="field calc" id="aHrs"></div></div>
             <div><label for="fRecCnt">REC 개수 (직접 입력, 선택)</label><input class="field" id="fRecCnt" inputmode="numeric" autocomplete="off"><div class="auto" id="aRec"></div></div>
-            <div><label>월 합계 (자동)</label><div class="field" id="aTot" style="display:flex;align-items:center;background:var(--chip);border-color:transparent"></div></div>
+            <div><label for="fRec">REC 단가 (원)</label><input class="field" id="fRec" inputmode="numeric" autocomplete="off" placeholder="예: 70,000…"></div>
+            <div><label>REC 금액 (자동)</label><div class="field calc" id="aRecAmt"></div></div>
+            <div><label>월 합계 (자동)</label><div class="field calc" id="aTot"></div></div>
+            <div><label for="fPaid">입금일</label><input class="field" id="fPaid" autocomplete="off" placeholder="예: 3월 15일…"></div>
           </form>
           <p class="err" id="eErr" role="alert"></p>
           <div class="acts">
@@ -296,8 +300,8 @@ textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--l
   function previewCalc(e,m,p){
     var kwh=e.kwh||0, days=new Date(year,m,0).getDate();
     var smpAuto=Math.floor(kwh*(e.smpPrice||0)*1.1), recAuto=Math.round(kwh*((p&&p.recWeight)||1.2)/1000);
-    var smpAmt=e.smpAmt!=null?e.smpAmt:smpAuto, recCnt=e.recCnt!=null?e.recCnt:recAuto;
-    return {smpAuto:smpAuto,recAuto:recAuto,total:smpAmt+recCnt*(e.recPrice||0)};
+    var smpAmt=e.smpAmt!=null?e.smpAmt:smpAuto, recCnt=e.recCnt!=null?e.recCnt:recAuto, recAmt=recCnt*(e.recPrice||0), cap=(p&&p.capKw)||0;
+    return {smpAuto:smpAuto,recAuto:recAuto,recAmt:recAmt,total:smpAmt+recAmt,hours:cap?kwh/(cap*days):null};
   }
 
   function api(body){
@@ -433,9 +437,11 @@ textarea{width:100%;min-height:150px;border-radius:10px;border:1px solid var(--l
   function readForm(){return{kwh:parseNum($("fKwh").value),smpPrice:parseNum($("fSmp").value),recPrice:parseNum($("fRec").value),paid:$("fPaid").value.trim(),smpAmt:parseNum($("fSmpAmt").value),recCnt:parseNum($("fRecCnt").value)}}
   function preview(){
     var e=readForm();
-    if(e.kwh==null||isNaN(e.kwh)){$("aSmp").textContent="";$("aRec").textContent="";$("aTot").textContent="-";return}
+    if(e.kwh==null||isNaN(e.kwh)){$("aSmp").textContent="";$("aRec").textContent="";["aHrs","aRecAmt","aTot"].forEach(function(id){$(id).textContent="-"});return}
     var c=previewCalc(e,+$("fMonth").value,plant(view));
-    $("aSmp").textContent="자동 계산: "+won(c.smpAuto)+"원";$("aRec").textContent="자동 계산: "+c.recAuto+"개";$("aTot").textContent=won(c.total)+"원";
+    $("aSmp").textContent="자동 계산: "+won(c.smpAuto)+"원";$("aRec").textContent="자동 계산: "+c.recAuto+"개";
+    $("aHrs").textContent=c.hours!=null?fmt(c.hours,2)+"시간":"용량 미입력";
+    $("aRecAmt").textContent=won(c.recAmt)+"원";$("aTot").textContent=won(c.total)+"원";
   }
   F.concat(["fMonth"]).forEach(function(id){$(id).addEventListener("input",preview);$(id).addEventListener("change",preview)});
   function months(){var p=plant(view);return p?D.byPlant[p.id].months:{}}
