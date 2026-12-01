@@ -126,10 +126,10 @@ li{background:var(--chip);padding:4px 16px;border-radius:999px;font-size:15px}
     <button class="sh-burger" type="button" aria-expanded="false" aria-controls="sh-nav" aria-label="메뉴 열기"><span></span><span></span><span></span></button>
     <nav id="sh-nav" class="sh-nav" aria-label="메뉴">
       <a href="index.html" aria-current="page">소개</a>
-      <a href="schedule.html">일정표</a>
-      <a href="budget.html">가계부</a>
-      <a href="media.html">미디어 라이브러리</a>
-      <a href="guestbook.html">방명록</a>
+      <a href="schedule.html" data-desc="달력에 일정을 적어 두어요">일정표</a>
+      <a href="budget.html" data-desc="수입과 지출을 정리해요">가계부</a>
+      <a href="media.html" data-desc="사진·동영상·음악을 날짜별로 모아요">미디어 라이브러리</a>
+      <a href="guestbook.html" data-desc="인사 한 줄 남겨 주세요">방명록</a>
     </nav>
   </div>
 </header>
@@ -186,9 +186,12 @@ li{background:var(--chip);padding:4px 16px;border-radius:999px;font-size:15px}
     </section>
     <section>
       <h2>TOOLS<span>바로가기</span></h2>
-      <div class="links">
+      <!-- 바로가기는 위쪽 메뉴(#sh-nav)를 보고 자동으로 만들어져요. 메뉴에 새 항목을 넣으면 여기에도 생겨요.
+           카드 설명은 메뉴 링크의 data-desc 에 적어요. 아래 내용은 자바스크립트가 꺼진 경우를 위한 기본값이에요. -->
+      <div class="links" id="links">
         <a href="schedule.html"><b>일정표</b><span>달력에 일정을 적어 두어요</span></a>
         <a href="budget.html"><b>가계부</b><span>수입과 지출을 정리해요</span></a>
+        <a href="media.html"><b>미디어 라이브러리</b><span>사진·동영상·음악을 날짜별로 모아요</span></a>
         <a href="guestbook.html"><b>방명록</b><span>인사 한 줄 남겨 주세요</span></a>
       </div>
     </section>
@@ -196,6 +199,21 @@ li{background:var(--chip);padding:4px 16px;border-radius:999px;font-size:15px}
   </div></div>
 </main>
 <script src="menu.js"></script>
+<script>
+// 바로가기: 위쪽 메뉴에 있는 페이지를 그대로 카드로 보여줘요 (지금 페이지인 '소개'는 빼고)
+(function(){
+  var box=document.getElementById("links"), nav=document.getElementById("sh-nav"); if(!box||!nav) return;
+  var frag=document.createDocumentFragment(), n=0;
+  [].forEach.call(nav.querySelectorAll("a[href]"),function(a){
+    if(a.hasAttribute("aria-current")) return;
+    var c=document.createElement("a"); c.href=a.getAttribute("href");
+    var b=document.createElement("b"); b.textContent=a.textContent.trim(); c.appendChild(b);
+    var d=a.getAttribute("data-desc"); if(d){var s=document.createElement("span"); s.textContent=d; c.appendChild(s)}
+    frag.appendChild(c); n++;
+  });
+  if(n){box.textContent=""; box.appendChild(frag)}
+})();
+</script>
 <script>
 // 사진 슬라이드쇼: 버튼 없이, 들어오면 3초마다 자동으로 다음 사진으로 넘어가요
 (function(){
