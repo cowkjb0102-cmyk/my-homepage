@@ -53,6 +53,7 @@ function cleanPlant(p, fallbackName) {
     capKw: num(p && p.capKw, 1_000_000, 2) || 0,
     recWeight: w || 1.2,
     defaultCosts,
+    noRec: !!(p && p.noRec), // REC 발급 안 됨
   };
 }
 

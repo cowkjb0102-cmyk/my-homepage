@@ -3,7 +3,8 @@
 //
 // 저장 구조 (Redis, 비공개)
 //   solar:plants            [{"id":"ab12cd","name":"OO발전소","capKw":100,"recWeight":1.2,"color":"#E0A030",
-//                             "defaultCosts":{"costMgmt":100000,...}}, ...]  순서 = 화면 순서, defaultCosts = 새 달에 미리 채울 기본 비용
+//                             "defaultCosts":{"costMgmt":100000,...},"noRec":false}, ...]
+//                           순서 = 화면 순서, defaultCosts = 새 달에 미리 채울 기본 비용, noRec = REC 발급 안 됨(REC 0으로 계산)
 //   solar:p:<id>:years      그 발전소에 기록이 있는 연도 (SET)
 //   solar:p:<id>:y:<연도>    해시: 월(1~12) → {"kwh":10000,"smpPrice":100,"recPrice":70000,"paid":"3월 15일","smpAmt":1100000,"recCnt":12,
 //                            "costMgmt":100000,"costMon":10000,"costBook":50000,"costEtc":0}   ← 비용 4가지(관리비, 모니터링, 기장료, 기타)
@@ -40,10 +41,12 @@ export const COST_KEYS = ["costMgmt", "costMon", "costBook", "costEtc"]; // 관�
 export function calcMonth(e, year, month, plant) {
   const kwh = Number(e.kwh) || 0;
   const smpAuto = Math.floor(kwh * (Number(e.smpPrice) || 0) * VAT);
-  const recAuto = Math.round((kwh * (Number(plant.recWeight) || 1.2)) / 1000);
+  // REC 미발급 발전소(예: 올해 새로 산 곳)는 REC 개수·금액을 항상 0으로 계산해요
+  const noRec = !!plant.noRec;
+  const recAuto = noRec ? 0 : Math.round((kwh * (Number(plant.recWeight) || 1.2)) / 1000);
   const smpAmt = e.smpAmt != null ? Number(e.smpAmt) : smpAuto;
-  const recCnt = e.recCnt != null ? Number(e.recCnt) : recAuto;
-  const recAmt = recCnt * (Number(e.recPrice) || 0);
+  const recCnt = noRec ? 0 : (e.recCnt != null ? Number(e.recCnt) : recAuto);
+  const recAmt = noRec ? 0 : recCnt * (Number(e.recPrice) || 0);
   const cap = Number(plant.capKw) || 0;
   const hours = cap ? Math.round((kwh / (cap * daysIn(year, month))) * 100) / 100 : null;
   const total = smpAmt + recAmt;
