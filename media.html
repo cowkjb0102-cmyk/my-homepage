@@ -34,6 +34,27 @@ h1{font:700 clamp(30px,4.4vw,44px)/1.2 "Gowun Batang",serif;letter-spacing:-.02e
 .btn svg{width:18px;height:18px;flex:none}
 @media (max-width:960px){.bar{top:58px!important}}
 .bar{position:sticky;top:64px;z-index:5;background:var(--bg);display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.topacts{display:flex;gap:8px;flex-wrap:wrap}
+.btn.sm{height:34px;padding:0 14px;font-size:13px}
+/* 배경음악 고르기 */
+.bgmp{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin:0 0 20px}
+.bgmp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.bgmp h2{font:700 20px/1.35 "Gowun Batang",serif;margin:0}
+.bgmp-now{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.bgmp-now b{color:var(--ink)}
+.bgmp-hint{font-size:13px;color:var(--muted);margin:10px 0 8px}
+.bgmp-list{display:flex;flex-direction:column;border-top:1px solid var(--line);max-height:420px;overflow:auto}
+.bgo{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.bgo:last-child{border-bottom:0}
+.bgo input{width:18px;height:18px;accent-color:var(--pill);flex:none;margin:0}
+.bgo .nm{flex:1;min-width:0}
+.bgo .nm b{display:block;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bgo .nm small{font-size:12.5px;color:var(--muted)}
+.bgo.on{background:var(--chip);border-radius:10px}
+.bgo .play{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.bgo .play svg{width:16px;height:16px}
+.bgo .play[aria-pressed="true"]{background:var(--pill);border-color:var(--pill);color:var(--onpill)}
+.bgmp-msg{font-size:13px;color:var(--accent);min-height:1.3em;margin:8px 0 0}
 .chip{height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;font-size:14px;color:var(--muted)}
 .chip[aria-pressed="true"]{background:var(--pill);border-color:var(--pill);color:var(--onpill)}
 .bar select{margin-left:auto;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--paper);padding:0 14px;font-size:14px;max-width:46vw}
@@ -154,10 +175,29 @@ button.zdown{border:0;cursor:pointer;font:inherit;font-weight:700}
       <h1>미디어 라이브러리</h1>
       <p class="sum" id="sum">불러오는 중…</p>
     </div>
-    <button class="btn pri" id="openUp" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>올리기
-    </button>
+    <div class="topacts">
+      <button class="btn" id="openBgm" type="button" aria-expanded="false" aria-controls="bgmPanel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>배경음악
+      </button>
+      <button class="btn pri" id="openUp" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>올리기
+      </button>
+    </div>
   </div>
+
+  <!-- 배경음악 고르기 (관리자만) -->
+  <section class="bgmp" id="bgmPanel" hidden aria-labelledby="bgmTtl">
+    <div class="bgmp-head">
+      <div>
+        <h2 id="bgmTtl">배경음악 고르기</h2>
+        <p class="bgmp-now" id="bgmNow">불러오는 중…</p>
+      </div>
+      <button class="btn sm" type="button" id="bgmClose">닫기</button>
+    </div>
+    <p class="bgmp-hint">홈페이지에 들어오면 나오는 음악이에요. ▶로 미리 들어 보고, 고르면 바로 저장돼요.</p>
+    <div class="bgmp-list" id="bgmList" role="radiogroup" aria-labelledby="bgmTtl"></div>
+    <p class="bgmp-msg" id="bgmMsg" role="status" aria-live="polite"></p>
+  </section>
 
   <div class="bar" id="bar" hidden>
     <button class="chip" type="button" data-f="all" aria-pressed="true">전체</button>
@@ -259,6 +299,7 @@ async function load(fresh) {
     if (!r.ok) throw new Error(d.error || "목록을 불러오지 못했어요.");
     items = d.items || [];
     render();
+    renderBgmPanel();
   } catch (e) {
     $("#sum").textContent = "";
     $("#bar").hidden = true;
@@ -437,19 +478,85 @@ stage.addEventListener("pointerup", (e) => {
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(cur + (dx < 0 ? 1 : -1));
 });
 // 배경음악 정하기 (관리자만). 이미 배경음악인 곡을 다시 누르면 배경음악을 꺼요.
-let bgmId = null;
-fetch("/api/media?bgm=1", { cache: "no-store" }).then((r) => r.json()).then((d) => { bgmId = d && d.bgm ? d.bgm.id : null; }).catch(() => {});
+// bgmMode: "set"(고른 곡) / "auto"(가장 최근 음악) / "off"(끔)
+let bgmId = null, bgmMode = "auto", bgmName = "";
+function loadBgm() {
+  return fetch("/api/media?bgm=1", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+    bgmId = d && d.bgm ? d.bgm.id : null; bgmMode = (d && d.mode) || "auto"; bgmName = d && d.bgm ? d.bgm.name : "";
+    renderBgmPanel();
+  }).catch(() => {});
+}
+loadBgm();
+async function setBgm(id) {
+  const r = await fetch("/api/media", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pw: adminPw, action: "bgm", id }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 || r.status === 429) { adminPw = null; store.set("sessionStorage", "ml_admin", null); closeBgmPanel(); }
+  if (!r.ok) throw new Error(d.error || "정하지 못했어요.");
+  await loadBgm();
+}
 $("#lbBgm").onclick = async () => {
   const it = shown[cur]; if (!it) return;
-  const off = it.id === bgmId;
+  const off = it.id === bgmId && bgmMode === "set";
   if (off && !confirm("배경음악을 끌까요? 홈페이지에 음악이 나오지 않게 돼요.")) return;
-  const r = await fetch("/api/media", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pw: adminPw, action: "bgm", id: off ? "off" : it.id }) });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) { alert(d.error || "정하지 못했어요."); return; }
-  bgmId = off ? null : it.id;
-  $("#lbBgm").textContent = off ? "배경음악으로 정하기" : "✓ 지금 배경음악";
-  $("#lbBgm").setAttribute("aria-pressed", String(!off));
+  try { await setBgm(off ? "off" : it.id); } catch (e) { alert(e.message); return; }
+  const now = !off;
+  $("#lbBgm").textContent = now ? "✓ 지금 배경음악" : "배경음악으로 정하기";
+  $("#lbBgm").setAttribute("aria-pressed", String(now));
 };
+
+// ---------- 배경음악 고르기 칸 ----------
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+const bgmPanel = $("#bgmPanel");
+let previewAudio = null, previewId = null, afterLogin = null;
+function stopPreview() { if (previewAudio) { previewAudio.pause(); previewAudio = null; } previewId = null; }
+function openBgmPanel() {
+  if (!adminPw) { afterLogin = openBgmPanel; openUpload(); return; } // 먼저 관리자 비밀번호
+  bgmPanel.hidden = false; $("#openBgm").setAttribute("aria-expanded", "true");
+  loadBgm(); bgmPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function closeBgmPanel() { stopPreview(); bgmPanel.hidden = true; $("#openBgm").setAttribute("aria-expanded", "false"); }
+$("#openBgm").onclick = () => (bgmPanel.hidden ? openBgmPanel() : closeBgmPanel());
+$("#bgmClose").onclick = closeBgmPanel;
+function renderBgmPanel() {
+  if (bgmPanel.hidden) return;
+  const songs = items.filter((i) => i.type === "audio");
+  const newest = songs.slice().sort((a, b) => (a.taken < b.taken ? 1 : -1))[0];
+  $("#bgmNow").innerHTML = bgmMode === "off" ? "지금: <b>배경음악 꺼짐</b>"
+    : bgmId ? `지금: <b>${esc(bgmName)}</b>${bgmMode === "auto" ? " (자동: 가장 최근 음악)" : ""}` : "지금: <b>음악 없음</b>";
+  const row = (val, title, sub, checked, playable) =>
+    `<label class="bgo${checked ? " on" : ""}"><input type="radio" name="bgm" value="${esc(val)}"${checked ? " checked" : ""}>` +
+    `<span class="nm"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>` +
+    (playable ? `<button type="button" class="play" data-play="${esc(val)}" aria-pressed="${previewId === val}" aria-label="${esc(title)} 미리 듣기">${previewId === val ? ICON_PAUSE : ICON_PLAY}</button>` : "") + `</label>`;
+  let h = row("auto", "자동", newest ? `가장 최근에 올린 음악 · 지금은 '${newest.name || "음악"}'` : "가장 최근에 올린 음악", bgmMode === "auto", false);
+  songs.forEach((s) => {
+    const dt = parseTaken(s.taken);
+    h += row(s.id, s.name || "음악", `${dur(s.duration)}${s.duration != null ? " · " : ""}${dt.getFullYear()}.${dt.getMonth() + 1}.${dt.getDate()} 날짜`, bgmMode === "set" && bgmId === s.id, true);
+  });
+  h += row("off", "배경음악 끄기", "홈페이지에 음악이 나오지 않아요", bgmMode === "off", false);
+  $("#bgmList").innerHTML = songs.length ? h : '<p class="bgmp-hint" style="padding:12px 4px">미디어 라이브러리에 올린 음악이 아직 없어요. 먼저 음악 파일을 올려 주세요.</p>';
+}
+$("#bgmList").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-play]"); if (!b) return;
+  e.preventDefault(); // 라디오가 같이 눌리지 않게
+  const id = b.getAttribute("data-play"), it = items.find((x) => x.id === id);
+  if (previewId === id) { stopPreview(); renderBgmPanel(); return; }
+  stopPreview();
+  if (!it || !it.url) return;
+  previewAudio = new Audio(it.url); previewId = id;
+  previewAudio.addEventListener("ended", () => { stopPreview(); renderBgmPanel(); });
+  previewAudio.play().catch(() => { stopPreview(); $("#bgmMsg").textContent = "미리 듣기를 시작하지 못했어요."; });
+  renderBgmPanel();
+});
+$("#bgmList").addEventListener("change", async (e) => {
+  const r = e.target.closest('input[name="bgm"]'); if (!r) return;
+  const v = r.value;
+  if (v === "off" && !confirm("배경음악을 끌까요? 홈페이지에 음악이 나오지 않게 돼요.")) { renderBgmPanel(); return; }
+  $("#bgmMsg").textContent = "저장하는 중…";
+  try {
+    await setBgm(v);
+    $("#bgmMsg").textContent = v === "off" ? "배경음악을 껐어요." : v === "auto" ? "자동(가장 최근 음악)으로 바꿨어요." : `'${bgmName}'을(를) 배경음악으로 정했어요. 다음에 들어오는 페이지부터 나와요.`;
+  } catch (err) { $("#bgmMsg").textContent = err.message; renderBgmPanel(); }
+});
 $("#lbDel").onclick = async () => {
   const it = shown[cur];
   if (!it || !confirm("이 " + KIND[it.type] + "을 지울까요? 지우면 되돌릴 수 없어요.")) return;
@@ -485,6 +592,7 @@ async function login() {
     if (!r.ok) throw new Error(d.error || "확인하지 못했어요.");
     adminPw = pw; store.set("sessionStorage", "ml_admin", pw);
     $("#upLogin").hidden = true; $("#upMain").hidden = false;
+    if (afterLogin) { const next = afterLogin; afterLogin = null; closeUpload(); next(); return; } // 배경음악 고르기에서 왔으면 그리로
     if (!lb.classList.contains("on")) $("#pick").focus();
   } catch (e) { $("#loginErr").textContent = e.message; }
   finally { $("#loginGo").disabled = false; }

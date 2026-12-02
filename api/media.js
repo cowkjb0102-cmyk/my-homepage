@@ -82,29 +82,32 @@ function blobUrlOk(url, pathname) {
   } catch { return false; }
 }
 
-// 배경음악: 관리자가 고른 곡(없으면 라이브러리의 가장 최근 음악)
+// 배경음악 정하는 방식 (mode)
+//   "set"  관리자가 고른 곡
+//   "auto" 따로 고르지 않음 → 라이브러리의 가장 최근 음악 (고른 곡을 지운 경우도 여기로)
+//   "off"  배경음악 끔
 const BGM = "media:bgm";
 async function currentBgm() {
-  if (!redisReady()) return null;
+  if (!redisReady()) return { item: null, mode: "auto" };
   const [id] = await redis([["GET", BGM]]);
-  if (id === "off") return null;
+  if (id === "off") return { item: null, mode: "off" };
   if (id) {
     const [raw] = await redis([["HGET", KEY, id]]);
-    if (raw) { try { return JSON.parse(raw); } catch {} }
+    if (raw) { try { return { item: JSON.parse(raw), mode: "set" }; } catch {} }
   }
   const audio = (await readIndex()).filter((i) => i.type === "audio").sort(newestFirst);
-  return audio[0] || null;
+  return { item: audio[0] || null, mode: "auto" };
 }
 
 // GET: 찍은 날짜순(최신 먼저) 목록
-//      ?bgm=1 이면 배경음악 한 곡만 { bgm:{id,url,name} | null }
+//      ?bgm=1 이면 배경음악 한 곡만 { bgm:{id,url,name} | null, mode:"set"|"auto"|"off" }
 export async function GET(request) {
   if (new URL(request.url).searchParams.has("bgm")) {
     try {
-      const b = await currentBgm();
-      return json({ bgm: b ? { id: b.id, url: b.url, name: b.name || "배경음악" } : null });
+      const { item: b, mode } = await currentBgm();
+      return json({ bgm: b ? { id: b.id, url: b.url, name: b.name || "배경음악" } : null, mode });
     } catch {
-      return json({ bgm: null });
+      return json({ bgm: null, mode: "auto" });
     }
   }
   const vpw = request.headers.get("x-view-password");
@@ -131,7 +134,7 @@ export async function GET(request) {
 // POST: { pw } 비밀번호 확인
 //       { pw, action:"add", media:{pathname,url,size}, thumb:{pathname,url}|null } 올린 파일을 목록에 추가
 //       { pw, action:"rebuild" } 저장소를 다시 훑어 목록 새로 만들기
-//       { pw, action:"bgm", id } 배경음악 정하기 (id:"off" 면 끄기)
+//       { pw, action:"bgm", id } 배경음악 정하기 (id:"off" 끄기, id:"auto" 가장 최근 음악 자동)
 export async function POST(request) {
   let body = {};
   try { body = await request.json(); } catch {}
@@ -144,13 +147,14 @@ export async function POST(request) {
   try {
     if (body.action === "bgm") {
       const id = String(body.id || "");
-      if (id === "off") { await redis([["SET", BGM, "off"]]); return json({ ok: true, bgm: null }); }
+      if (id === "off") { await redis([["SET", BGM, "off"]]); return json({ ok: true, bgm: null, mode: "off" }); }
+      if (id === "auto") { await redis([["DEL", BGM]]); return json({ ok: true, mode: "auto" }); }
       if (!/^[a-z0-9]{12}$/.test(id)) return json({ error: "잘못된 요청이에요." }, 400);
       const [raw] = await redis([["HGET", KEY, id]]);
       const it = raw && JSON.parse(raw);
       if (!it || it.type !== "audio") return json({ error: "음악 파일만 배경음악으로 정할 수 있어요." }, 400);
       await redis([["SET", BGM, id]]);
-      return json({ ok: true, bgm: { id, name: it.name || "배경음악" } });
+      return json({ ok: true, bgm: { id, name: it.name || "배경음악" }, mode: "set" });
     }
     if (body.action === "fileurl") {
       // 관리자에게만 압축 파일 받는 주소를 알려줘요
