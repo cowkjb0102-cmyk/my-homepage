@@ -3,10 +3,11 @@
 import { handleUpload } from "@vercel/blob/client";
 import { isAdmin, adminConfigured, json } from "./_auth.js";
 import { tooManyFails, noteFail, LOCKED_MSG } from "./_guard.js";
-import { MEDIA_RE, THUMB_RE, ARCHIVE_TYPES, archiveOk } from "./_paths.js";
+import { MEDIA_RE, THUMB_RE, POST_IMG_RE, ARCHIVE_TYPES, archiveOk } from "./_paths.js";
 
 const MAX_MEDIA = 500 * 1024 * 1024; // 파일 하나 최대 500MB
 const MAX_THUMB = 2 * 1024 * 1024;
+const MAX_POST_IMG = 20 * 1024 * 1024; // 관심사 글 사진 하나 최대 20MB
 
 export async function POST(request) {
   let body;
@@ -24,6 +25,9 @@ export async function POST(request) {
         let pw = null;
         try { pw = JSON.parse(clientPayload || "{}").pw; } catch {}
         if (!isAdmin(pw)) throw new Error("BAD_PASSWORD");
+        if (POST_IMG_RE.test(pathname)) {
+          return { allowedContentTypes: ["image/jpeg", "image/png", "image/webp", "image/gif"], maximumSizeInBytes: MAX_POST_IMG, addRandomSuffix: false };
+        }
         if (THUMB_RE.test(pathname)) {
           return { allowedContentTypes: ["image/jpeg"], maximumSizeInBytes: MAX_THUMB, addRandomSuffix: false };
         }

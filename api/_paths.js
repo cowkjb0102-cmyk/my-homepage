@@ -24,3 +24,6 @@ export function archiveOk(pathname) {
   const m = MEDIA_RE.exec(pathname);
   return !!m && m[4] === "f" && Object.hasOwn(ARCHIVE_TYPES, m[5]);
 }
+
+// 관심사 글의 사진: posts/20261202-<12자리 글사진 id>.jpg (휴대폰에서 줄여서 올려요)
+export const POST_IMG_RE = /^posts\/(\d{8})-([a-z0-9]{12})\.(jpg|jpeg|png|webp|gif)$/;

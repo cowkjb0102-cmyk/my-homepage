@@ -81,6 +81,20 @@ h2 span{display:block;font:700 22px/1.4 "Gowun Batang",serif;letter-spacing:-.02
 section p{margin:0 0 14px;max-width:36em}
 ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 li{background:var(--chip);padding:4px 16px;border-radius:999px;font-size:15px}
+/* 요즘 나의 관심사 카드 */
+.ints{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:44em}
+.int{display:flex;flex-direction:column;gap:8px;padding:18px 18px 14px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
+.int:hover{border-color:var(--c,var(--accent));transform:translateY(-2px)}
+.int .top{display:flex;align-items:center;gap:10px}
+.int .ic{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.int .ic svg{width:21px;height:21px}
+.int b{font:700 18px/1.35 "Gowun Batang",serif}
+.int .d{font-size:14px;color:var(--muted);line-height:1.6}
+.int .last{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
+.int .last span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.int .last em{font-style:normal;color:var(--ink);font-weight:500}
+@media (prefers-reduced-motion:reduce){.int:hover{transform:none}}
+@media (max-width:560px){.ints{grid-template-columns:1fr}}
 .links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:36em}
 .links a{display:block;padding:20px 22px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
 .links a:hover{border-color:var(--accent);transform:translateY(-2px)}
@@ -179,10 +193,13 @@ li{background:var(--chip);padding:4px 16px;border-radius:999px;font-size:15px}
       </div>
     </section>
     <section>
-      <h2>NOW<span>요즘 하는 일</span></h2>
-      <div>
-        <p>AI에게 묻고, 만들어 보고, 배워 가는 중입니다. 해본 일들은 이 페이지에 차곡차곡 쌓아 갈게요.</p>
-        <ul><li>AI 배우기</li><li>내 홈페이지 만들기</li><li>새로운 도전</li></ul>
+      <h2>INTERESTS<span>요즘 나의 관심사</span></h2>
+      <!-- 카드 4개는 interests.js 의 관심사 목록으로 만들어요. 누르면 관심사별 글 페이지(interest.html)로 가요. -->
+      <div class="ints" id="ints">
+        <a class="int" href="interest.html?c=ai"><b>AI와 새로운 기술</b></a>
+        <a class="int" href="interest.html?c=golf"><b>골프와 일상</b></a>
+        <a class="int" href="interest.html?c=travel"><b>여행과 경험</b></a>
+        <a class="int" href="interest.html?c=think"><b>생각과 기록</b></a>
       </div>
     </section>
     <section>
@@ -201,6 +218,24 @@ li{background:var(--chip);padding:4px 16px;border-radius:999px;font-size:15px}
   </div></div>
 </main>
 <script src="menu.js"></script>
+<script src="interests.js"></script>
+<script>
+// 요즘 나의 관심사 카드: 관심사 목록 + 최근 공개 글 (글 정보는 /api/posts?summary=1)
+(function(){
+  var box=document.getElementById("ints"); if(!box||!window.INTERESTS) return;
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function draw(sum){
+    box.innerHTML=window.INTERESTS.map(function(c){
+      var s=sum&&sum[c.id], last=s&&s.latest;
+      return '<a class="int" href="interest.html?c='+c.id+'" style="--c:'+c.color+'"><span class="top"><span class="ic" aria-hidden="true">'+c.icon+'</span><b>'+esc(c.name)+'</b></span>'+
+        '<span class="d">'+esc(c.desc)+'</span>'+
+        '<span class="last"><span>'+(last?'최근: <em>'+esc(last.title)+'</em>':'첫 글을 기다리는 중')+'</span><span>'+(s&&s.count?s.count+'개 →':'→')+'</span></span></a>';
+    }).join("");
+  }
+  draw(null);
+  fetch("/api/posts?summary=1",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.summary)draw(d.summary)}).catch(function(){});
+})();
+</script>
 <script>
 // 바로가기: 위쪽 메뉴에 있는 페이지를 그대로 카드로 보여줘요 (지금 페이지인 '소개'는 빼고)
 (function(){
