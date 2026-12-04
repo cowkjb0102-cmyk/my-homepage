@@ -87,6 +87,8 @@ function blobUrlOk(url, pathname) {
 //   "auto" 따로 고르지 않음 → 라이브러리의 가장 최근 음악 (고른 곡을 지운 경우도 여기로)
 //   "off"  배경음악 끔
 const BGM = "media:bgm";
+// 재생 방식: "list" 라이브러리 음악을 차례대로(기본), "one" 한 곡만 반복
+const BGM_PLAY = "media:bgmplay";
 async function currentBgm() {
   if (!redisReady()) return { item: null, mode: "auto" };
   const [id] = await redis([["GET", BGM]]);
@@ -100,14 +102,18 @@ async function currentBgm() {
 }
 
 // GET: 찍은 날짜순(최신 먼저) 목록
-//      ?bgm=1 이면 배경음악 한 곡만 { bgm:{id,url,name} | null, mode:"set"|"auto"|"off" }
+//      ?bgm=1 이면 배경음악 정보 { bgm:{id,url,name}|null (시작 곡), mode:"set"|"auto"|"off", play:"list"|"one",
+//                                 list:[{id,url,name}] (라이브러리 순서 = 최근 날짜 먼저) }
 export async function GET(request) {
   if (new URL(request.url).searchParams.has("bgm")) {
     try {
       const { item: b, mode } = await currentBgm();
-      return json({ bgm: b ? { id: b.id, url: b.url, name: b.name || "배경음악" } : null, mode });
+      const [play] = redisReady() ? await redis([["GET", BGM_PLAY]]) : [null];
+      const list = mode === "off" || !redisReady() ? []
+        : (await readIndex()).filter((i) => i.type === "audio").sort(newestFirst).map((i) => ({ id: i.id, url: i.url, name: i.name || "음악" }));
+      return json({ bgm: b ? { id: b.id, url: b.url, name: b.name || "배경음악" } : null, mode, play: play === "one" ? "one" : "list", list });
     } catch {
-      return json({ bgm: null, mode: "auto" });
+      return json({ bgm: null, mode: "auto", play: "list", list: [] });
     }
   }
   const vpw = request.headers.get("x-view-password");
@@ -135,6 +141,7 @@ export async function GET(request) {
 //       { pw, action:"add", media:{pathname,url,size}, thumb:{pathname,url}|null } 올린 파일을 목록에 추가
 //       { pw, action:"rebuild" } 저장소를 다시 훑어 목록 새로 만들기
 //       { pw, action:"bgm", id } 배경음악 정하기 (id:"off" 끄기, id:"auto" 가장 최근 음악 자동)
+//       { pw, action:"bgmplay", play:"list"|"one" } 재생 방식 정하기
 export async function POST(request) {
   let body = {};
   try { body = await request.json(); } catch {}
@@ -145,6 +152,11 @@ export async function POST(request) {
   if (!redisReady()) return json({ ok: true, skipped: true });
 
   try {
+    if (body.action === "bgmplay") {
+      const play = body.play === "one" ? "one" : "list";
+      await redis([["SET", BGM_PLAY, play]]);
+      return json({ ok: true, play });
+    }
     if (body.action === "bgm") {
       const id = String(body.id || "");
       if (id === "off") { await redis([["SET", BGM, "off"]]); return json({ ok: true, bgm: null, mode: "off" }); }

@@ -72,3 +72,12 @@
   .sh-visits{padding:0 8px;gap:5px}
   .sh-burger{width:40px}
 }
+
+/* 배경음악: 다음 곡 버튼 (음악이 켜져 있을 때만) */
+.sh-next{order:2;display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-6px;border:1px solid var(--h-line);border-radius:50%;background:none;color:var(--h-ink);cursor:pointer;flex:none}
+.sh-next svg{width:15px;height:15px}
+.sh-next:hover{background:var(--h-hover)}
+.sh-next:focus-visible{outline:2px solid var(--h-ink);outline-offset:2px}
+.sh-next[hidden]{display:none}
+@media (max-width:960px){.sh-next{width:38px;height:38px}}
+@media (max-width:430px){.sh-next{display:none}}
